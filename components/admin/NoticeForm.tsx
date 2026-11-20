@@ -1,0 +1,36 @@
+"use client";
+
+import { saveNotice } from "@/app/admin/(dashboard)/notices/actions";
+import { CheckboxField, TextAreaField, TextField } from "@/components/forms/Field";
+import { SubmitButton } from "@/components/forms/SubmitButton";
+import { useNoResetAction } from "@/components/forms/useNoResetAction";
+import type { Notice } from "@/types/database";
+import { FormError } from "./FormStatus";
+
+export function NoticeForm({ notice, defaultAuthor }: { notice?: Notice | null; defaultAuthor: string }) {
+  const [state, onSubmit, pending] = useNoResetAction(saveNotice, undefined);
+  const fe = state?.fieldErrors ?? {};
+  const n = notice;
+  return (
+    <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
+      {n && <input type="hidden" name="id" value={n.id} />}
+      <div className="sm:col-span-2">
+        <FormError state={state} />
+      </div>
+      <div className="sm:col-span-2">
+        <TextField label="제목" name="title" defaultValue={n?.title} required maxLength={100} error={fe.title} />
+      </div>
+      <TextField label="카테고리" name="category" defaultValue={n?.category ?? ""} optional maxLength={30} placeholder="예: 안내, 모집, 휴방" error={fe.category} />
+      <TextField label="작성자" name="author" defaultValue={n?.author ?? defaultAuthor} optional maxLength={50} error={fe.author} />
+      <div className="sm:col-span-2">
+        <TextAreaField label="내용" name="content" defaultValue={n?.content} required maxLength={5000} rows={6} error={fe.content} />
+      </div>
+      <div className="sm:col-span-2">
+        <CheckboxField name="is_public" defaultChecked={n?.is_public ?? true} label="학생 화면에 공개" />
+      </div>
+      <div className="sm:col-span-2">
+        <SubmitButton pending={pending} pendingText="저장 중…">{n ? "수정 저장" : "공지 추가"}</SubmitButton>
+      </div>
+    </form>
+  );
+}

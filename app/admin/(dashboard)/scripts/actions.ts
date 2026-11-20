@@ -1,0 +1,53 @@
+"use server";
+
+import { adminContext, dbErrorMessage, flash, type ActionState } from "@/lib/admin/crud";
+import { occursOn } from "@/lib/broadcast/resolveStatus";
+import { formToObject, scriptSchema, uuid, zodFieldErrors } from "@/lib/validation/admin";
+import type { Broadcast } from "@/types/database";
+
+const PATH = "/admin/scripts";
+const BUCKET = "scripts";
+
+export async function saveScript(_prev: ActionState, f: FormData): Promise<ActionState> {
+  const idRaw = f.get("id");
+  const id = idRaw ? uuid.safeParse(idRaw) : null;
+  if (id && !id.success) return { error: "잘못된 요청입니다." };
+  const parsed = scriptSchema.safeParse(formToObject(f, ["is_public"]));
+  if (!parsed.success) return { error: "입력 내용을 확인해 주세요.", fieldErrors: zodFieldErrors(parsed.error) };
+
+  const ctx = await adminContext();
+  if (!ctx.ok) return { error: ctx.error };
+  const row = parsed.data;
+
+  if (row.broadcast_id) {
+    const { data: b } = await ctx.supabase.from("broadcasts").select("*").eq("id", row.broadcast_id).maybeSingle<Broadcast>();
+    if (!b) return { error: "입력 내용을 확인해 주세요.", fieldErrors: { broadcast_id: "연결할 방송을 찾을 수 없어요." } };
+    if (!occursOn(b, row.broadcast_date!))
+      return { error: "입력 내용을 확인해 주세요.", fieldErrors: { broadcast_date: "선택한 방송은 이 날짜에 편성되어 있지 않아요." } };
+  }
+
+  let oldPath: string | null = null;
+  if (id) {
+    const { data: old } = await ctx.supabase.from("scripts").select("file_path").eq("id", id.data).maybeSingle<{ file_path: string | null }>();
+    oldPath = old?.file_path ?? null;
+  }
+
+  const { error } = id ? await ctx.supabase.from("scripts").update(row).eq("id", id.data) : await ctx.supabase.from("scripts").insert(row);
+  if (error) {
+    console.error("[admin] save script failed", error.code);
+    return { error: dbErrorMessage(error) };
+  }
+  if (oldPath && oldPath !== row.file_path) await ctx.supabase.storage.from(BUCKET).remove([oldPath]);
+  flash(PATH, "saved");
+}
+
+export async function deleteScript(f: FormData) {
+  const id = uuid.safeParse(f.get("id"));
+  const ctx = await adminContext();
+  if (!ctx.ok) flash(PATH, ctx.error.includes("미리보기") ? "preview" : "forbidden");
+  if (!id.success) flash(PATH, "error");
+  const { data: old } = await ctx.supabase.from("scripts").select("file_path").eq("id", id.data).maybeSingle<{ file_path: string | null }>();
+  const { error } = await ctx.supabase.from("scripts").delete().eq("id", id.data);
+  if (!error && old?.file_path) await ctx.supabase.storage.from(BUCKET).remove([old.file_path]);
+  flash(PATH, error ? "error" : "deleted");
+}

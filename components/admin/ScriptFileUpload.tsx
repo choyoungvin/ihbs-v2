@@ -1,0 +1,63 @@
+"use client";
+
+import { useState } from "react";
+import { createBrowserSupabase } from "@/lib/supabase/client";
+import { SCRIPT_FILE_ACCEPT, SCRIPT_FILE_TYPES, extensionOf, validateScriptFile } from "@/lib/scripts/fileTypes";
+import { inputClass } from "@/components/forms/Field";
+
+/**
+ * 대본 파일을 비공개 버킷에 직접 업로드 (Vercel 요청 크기 제한 회피).
+ * 저장 이름은 무작위 uuid.확장자, 원본 파일명은 file_name 으로만 DB에 저장된다.
+ * 크기·MIME·파일명 규칙은 Storage 버킷 설정과 정책이 서버에서 다시 강제한다.
+ */
+export function ScriptFileUpload({ initialPath, initialName, error }: { initialPath?: string | null; initialName?: string | null; error?: string }) {
+  const [path, setPath] = useState(initialPath ?? "");
+  const [name, setName] = useState(initialName ?? "");
+  const [status, setStatus] = useState<{ tone: "error" | "info"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    const problem = validateScriptFile(file);
+    if (problem) return setStatus({ tone: "error", text: problem });
+    const supabase = createBrowserSupabase();
+    if (!supabase) return setStatus({ tone: "error", text: "미리보기 모드에서는 파일을 올릴 수 없어요." });
+    const ext = extensionOf(file.name)!;
+    const storedName = `${crypto.randomUUID()}.${ext}`;
+    setBusy(true);
+    setStatus({ tone: "info", text: "업로드 중…" });
+    const { error: upErr } = await supabase.storage.from("scripts").upload(storedName, file, {
+      contentType: SCRIPT_FILE_TYPES[ext].uploadMime,
+      upsert: false,
+    });
+    setBusy(false);
+    if (upErr) return setStatus({ tone: "error", text: "업로드하지 못했어요. 파일 형식과 용량(10MB 이하)을 확인해 주세요." });
+    setPath(storedName);
+    setName(file.name.slice(0, 200));
+    setStatus({ tone: "info", text: "업로드 완료! 아래 '저장'을 눌러야 반영돼요." });
+  }
+
+  return (
+    <div className="space-y-2">
+      <label htmlFor="script-file" className="block text-caption font-semibold">
+        대본 파일 <span className="font-normal text-muted">(선택 · PDF, 워드, 한글, 텍스트 · 10MB 이하)</span>
+      </label>
+      <input id="script-file" type="file" accept={SCRIPT_FILE_ACCEPT} onChange={onChange} disabled={busy} className={`${inputClass} py-2.5`} />
+      <input type="hidden" name="file_path" value={path} />
+      <input type="hidden" name="file_name" value={name} />
+      {path && (
+        <p className="flex items-center gap-2 text-caption">
+          <span className="truncate">📎 {name || path}</span>
+          <button type="button" className="shrink-0 font-semibold text-danger underline" onClick={() => { setPath(""); setName(""); setStatus(null); }}>
+            파일 빼기
+          </button>
+        </p>
+      )}
+      {status && <p className={`text-caption ${status.tone === "error" ? "text-danger" : "text-muted"}`} role={status.tone === "error" ? "alert" : "status"}>{status.text}</p>}
+      {error && <p className="text-caption text-danger" role="alert">{error}</p>}
+      <p className="text-caption text-muted">한글(hwp, hwpx) 파일은 학생 화면에서 다운로드로만 제공돼요. 가능하면 PDF 또는 워드로 변환해서 올려주세요.</p>
+    </div>
+  );
+}

@@ -103,6 +103,7 @@ export default async function HomePage() {
             {settings.station_description || "인하공업전문대학 교육방송국 IHBS입니다."}
           </p>
           {settings.lunch_broadcast_time && <p className="mt-2 text-caption text-muted">점심방송 · {settings.lunch_broadcast_time}</p>}
+          {settings.contact_email && <p className="mt-1 text-caption text-muted">문의 · {settings.contact_email}</p>}
         </Card>
       </section>
     </div>

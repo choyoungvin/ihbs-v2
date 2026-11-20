@@ -1,19 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
 import { Banner } from "@/components/common/Banner";
 import { CheckboxField, TextField } from "@/components/forms/Field";
 import { Honeypot } from "@/components/forms/Honeypot";
 import { SubmitButton } from "@/components/forms/SubmitButton";
+import { useNoResetAction } from "@/components/forms/useNoResetAction";
 import { Turnstile } from "@/components/forms/Turnstile";
 import { signupAction } from "@/lib/auth/actions";
 
 export function SignupForm() {
-  const [state, action] = useActionState(signupAction, undefined);
+  const [state, onSubmit, pending] = useNoResetAction(signupAction, undefined);
   const fe = state?.fieldErrors ?? {};
   return (
-    <form action={action} className="relative space-y-4" noValidate>
+    <form onSubmit={onSubmit} className="relative space-y-4" noValidate>
       {state?.error && <Banner tone="danger">{state.error}</Banner>}
       <TextField label="학번" name="studentId" inputMode="numeric" autoComplete="username" maxLength={10} required error={fe.studentId} hint="숫자 6~10자리" />
       <TextField label="이름" name="name" autoComplete="name" maxLength={30} required error={fe.name} />
@@ -36,7 +36,7 @@ export function SignupForm() {
       <CheckboxField name="agree" label="개인정보 수집·이용에 동의합니다 (필수)" required error={fe.agree} />
       <Honeypot />
       <Turnstile />
-      <SubmitButton pendingText="신청 중…">가입 신청</SubmitButton>
+      <SubmitButton pending={pending} pendingText="신청 중…">가입 신청</SubmitButton>
       <p className="text-center text-caption text-muted">
         이미 계정이 있나요?{" "}
         <Link href="/admin/login" className="font-semibold text-brand hover:underline">

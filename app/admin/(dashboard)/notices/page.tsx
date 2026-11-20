@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { ConfirmButton } from "@/components/admin/ConfirmButton";
+import { FormCard } from "@/components/admin/FormCard";
+import { NoticeForm } from "@/components/admin/NoticeForm";
+import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
+import { LinkButton } from "@/components/common/Button";
+import { requireStaffPage } from "@/lib/auth/session";
+import { getNotice, listNotices } from "@/lib/supabase/adminQueries";
+import { deleteNotice } from "./actions";
+
+export const metadata: Metadata = { title: "공지" };
+
+export default async function AdminNoticesPage({ searchParams }: PageProps<"/admin/notices">) {
+  const { edit, new: isNew, msg } = await searchParams;
+  const [profile, notices, editing] = await Promise.all([requireStaffPage(), listNotices(), typeof edit === "string" ? getNotice(edit) : null]);
+
+  return (
+    <div>
+      <AdminHeader title="공지 & 안내" action={<LinkButton href="/admin/notices?new=1">+ 공지 추가</LinkButton>} msg={msg} />
+      {(isNew || editing) && (
+        <FormCard title={editing ? "공지 수정" : "공지 추가"} closeHref="/admin/notices">
+          <NoticeForm key={editing?.id ?? "new"} notice={editing} defaultAuthor={profile.name} />
+        </FormCard>
+      )}
+      <ResponsiveTable
+        rows={notices}
+        empty="등록된 공지가 없어요."
+        cardTitle={(n) => n.title}
+        columns={[
+          { header: "제목", cell: (n) => <span className="font-semibold">{n.title}</span>, hideOnCard: true },
+          { header: "카테고리", cell: (n) => n.category ?? "-" },
+          { header: "작성자", cell: (n) => n.author ?? "-" },
+          { header: "공개", cell: (n) => (n.is_public ? <span className="text-success">공개</span> : <span className="text-muted">비공개</span>) },
+          { header: "수정일", cell: (n) => new Date(n.updated_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) },
+        ]}
+        actions={(n) => (
+          <>
+            <LinkButton href={`/admin/notices?edit=${n.id}`} variant="secondary" className="min-h-10 px-3 text-caption">
+              수정
+            </LinkButton>
+            <form action={deleteNotice}>
+              <input type="hidden" name="id" value={n.id} />
+              <ConfirmButton message={`'${n.title}' 공지를 삭제할까요?`} variant="danger">
+                삭제
+              </ConfirmButton>
+            </form>
+          </>
+        )}
+      />
+    </div>
+  );
+}

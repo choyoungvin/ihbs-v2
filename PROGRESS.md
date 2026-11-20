@@ -17,6 +17,8 @@ _마지막 단계에서 순서대로 정리합니다._
 ## 확인 필요 (삭제가 필요하지만 하지 않은 것)
 
 - `public/file.svg`, `public/globe.svg`, `public/next.svg`, `public/vercel.svg`, `public/window.svg`: create-next-app 기본 파일, 사용하지 않음. 직접 삭제 권장.
+- `components/common/ExternalLink.tsx`: 만들었지만 결국 사용하지 않음(외부 링크는 각 컴포넌트에서 직접 `rel="noopener noreferrer"` 적용). 삭제해도 됨.
+- `.claude/launch.json`: 개발 서버 미리보기용 설정 파일. 필요 없으면 삭제해도 됨.
 
 ---
 
@@ -109,3 +111,18 @@ _마지막 단계에서 순서대로 정리합니다._
 - 확인: 관리자 전 경로 200(미리보기 모드), 비로그인 상태 파일/삭제 API는 403, 모바일 카드·데스크톱 표 레이아웃 확인.
 - lint: 통과 / build: 통과 / test: 53 통과
 - 내가 확인할 것: Supabase 연결 후 실제 CRUD, 파일 업로드, 승인/권한 변경/삭제 흐름
+
+## 8단계: 서비스 워커 점검, 보안 점검, 문서 ✅
+
+- 서비스 워커(`public/sw.js`) 점검: HTML 이동은 네트워크 우선(HTML은 캐시하지 않음, 오프라인이면 `/offline.html`), `_next/static`·`/icons`·폰트만 캐시, `/admin`·`/api`·외부(Supabase) 요청은 관여하지 않음, `CACHE_VERSION` 변경 시 이전 캐시 삭제. 경로 판정 함수를 node로 직접 검증(`/admin`, `/admin/*`, `/api/*`, Supabase 도메인 제외 / `/administrator`는 오판하지 않음). `/sw.js`는 `no-cache` 헤더.
+- 보안 점검 결과:
+  - `npm audit`: **0 vulnerabilities**
+  - 빌드 결과 `.next/static`에서 `service_role`/`SERVICE_ROLE` **0건**, 내부 이메일 도메인 `ihbs.local` **0건**
+  - service_role 사용 파일: `lib/supabase/admin.ts`(server-only), 이를 쓰는 `lib/scripts/publicScripts.ts`(server-only), `app/api/admin/members/[id]/route.ts`(서버 라우트) 뿐. 클라이언트 컴포넌트가 서버 모듈을 import하는 곳 없음.
+  - `NEXT_PUBLIC_`이 붙은 서비스 키 없음, git에 올라간 env 파일은 `.env.local.example`(값 없음)뿐
+  - `dangerouslySetInnerHTML`은 sanitize된 docx 대본 1곳뿐, 모든 `target="_blank"`에 `rel="noopener noreferrer"`
+  - RLS 테스트 SQL: 3단계에서 PGlite로 통과 확인 (실제 Supabase에서 재확인 필요)
+- 문서: `docs/SECURITY.md`(체크리스트, 대시보드 설정 표, 키 유출 대응), `docs/ADMIN_GUIDE.md`(Supabase 설정, 이메일 확인 끄기, 최초 최고관리자 생성, 운영, 아이콘·색상 교체, **아이폰/갤럭시 실기기 체크리스트**), `docs/PROJECT_STRUCTURE.md`(구조, 규칙, 라이브러리 추가 이유), `docs/NEXT_STEPS.md`, `docs/SUPABASE_SCHEMA.md`(재생성).
+- 추가 수정: 기본 Next.js `app/favicon.ico`를 IHBS 아이콘으로 교체(아이콘 스크립트에서 생성). 첫 시도에서 Turbopack이 "ICO 안의 PNG는 RGBA여야 한다"며 빌드 실패 → PNG를 RGBA로 생성하도록 고쳐 해결(1회 수정).
+- lint: 통과 / build: 통과 / test: 53 통과
+- 내가 확인할 것: `docs/ADMIN_GUIDE.md` 6절 실기기 체크리스트

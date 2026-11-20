@@ -36,22 +36,23 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 function png(size, pixel) {
-  const raw = Buffer.alloc(size * (size * 3 + 1));
+  const stride = size * 4 + 1; // RGBA (불투명). ICO 안의 PNG 는 RGBA 여야 한다
+  const raw = Buffer.alloc(size * stride);
   for (let y = 0; y < size; y++) {
-    raw[y * (size * 3 + 1)] = 0;
     for (let x = 0; x < size; x++) {
       const [r, g, b] = pixel(x, y);
-      const i = y * (size * 3 + 1) + 1 + x * 3;
+      const i = y * stride + 1 + x * 4;
       raw[i] = r;
       raw[i + 1] = g;
       raw[i + 2] = b;
+      raw[i + 3] = 255;
     }
   }
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(size, 0);
   ihdr.writeUInt32BE(size, 4);
   ihdr[8] = 8; // bit depth
-  ihdr[9] = 2; // RGB
+  ihdr[9] = 6; // RGBA
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", ihdr),
@@ -86,4 +87,17 @@ writeFileSync(join(out, "icon-192.png"), icon(192, 0.72));
 writeFileSync(join(out, "icon-512.png"), icon(512, 0.72));
 writeFileSync(join(out, "icon-maskable-512.png"), icon(512, 0.56));
 writeFileSync(join(out, "apple-touch-icon.png"), icon(180, 0.72));
-console.log("icons written to", out);
+// favicon.ico: PNG 를 그대로 담은 ICO (Next.js 기본 favicon 교체)
+const fav = icon(48, 0.8);
+const ico = Buffer.alloc(22);
+ico.writeUInt16LE(0, 0);
+ico.writeUInt16LE(1, 2);
+ico.writeUInt16LE(1, 4);
+ico[6] = 48;
+ico[7] = 48;
+ico.writeUInt16LE(1, 10);
+ico.writeUInt16LE(32, 12);
+ico.writeUInt32LE(fav.length, 14);
+ico.writeUInt32LE(22, 18);
+writeFileSync(join(out, "..", "..", "app", "favicon.ico"), Buffer.concat([ico, fav]));
+console.log("icons written to", out, "+ app/favicon.ico");

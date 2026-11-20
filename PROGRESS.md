@@ -69,3 +69,13 @@ _마지막 단계에서 순서대로 정리합니다._
   - Supabase 미연결 시 `/admin`은 "미리보기 모드"(예시 데이터 + 경고 배너, 모든 쓰기 차단). 연결되면 이 모드는 자동으로 사라짐.
 - lint: 통과 / build: 통과
 - 내가 확인할 것: Supabase 연결 후 실제 가입 → 승인 → 로그인 흐름 (Supabase 없이 자동 테스트 불가)
+
+## 5단계: 시간 자동화 (KST 유틸, 방송 상태 계산, 단위 테스트) ✅
+
+- 한 일:
+  - `lib/time/kst.ts`: getKstNow, getKstDateString, getKstDayOfWeek, timeToMinutes, kstToEpochMs, addDays, formatKstDate 등. 한국은 일광절약시간이 없어 UTC+9 고정 오프셋 + `getUTC*`로 계산(서버 로컬 시간대와 무관).
+  - `lib/broadcast/resolveStatus.ts`: 현재 시각을 인자로 받는 순수 함수 — 오늘 방송 목록(어제 시작한 자정 넘김 방송 포함), 지금 방송 중, 다음 방송과 남은 시간, 다음 상태 변화 시각(갱신 타이머용), 주간 편성표, **대본 공개 판단(isScriptVisible)**.
+  - vitest 단위 테스트 33개 (`npm test`): KST 00~09시, 시작/종료 직전·직후, 자정 넘김, 휴방(weekly 특정일/date), 일→월 경계, weekly+date 혼합, 대본 공개 규칙(종료 직전/직후, 휴방, 자정 넘김, 미연결, 미승인), safeExternalUrl.
+- 판단: weekly 방송의 `is_cancelled=true`는 "모든 회차 휴방"으로 처리. 대본 날짜가 연결된 방송의 요일/날짜와 맞지 않으면 공개하지 않음(관리자 저장 시에도 검사).
+- test: 33 통과 / lint: 통과 / build: 통과
+- 내가 확인할 것: 없음

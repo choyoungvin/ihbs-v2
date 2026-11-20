@@ -2,9 +2,22 @@
 
 > 각 단계 종료 시 `npm run lint` / `npm run build`(+ 테스트)를 실행하고 통과한 뒤 커밋합니다.
 
-## 내가 할 일 (사용자가 직접 해야 하는 작업)
+## 내가 할 일 (사용자가 직접 해야 하는 작업, 순서대로)
 
-_마지막 단계에서 순서대로 정리합니다._
+1. [ ] **Supabase 프로젝트 생성** (Region: Seoul 권장) — `docs/ADMIN_GUIDE.md` 1절
+2. [ ] **SQL 실행**: SQL Editor에서 `docs/SUPABASE_SCHEMA.md`의 1~5번 블록 순서대로 실행
+3. [ ] **RLS 테스트 실행**: 같은 문서 마지막 SQL → `ALL RLS TESTS PASSED` 확인 (실패 시 `FAIL:` 메시지를 알려 주세요)
+4. [ ] **이메일 확인(Confirm email) 끄기**: Authentication → Sign In / Providers → Email
+5. [ ] **비밀번호 정책·Rate limit·Storage 비공개 확인**: `docs/SECURITY.md` 2절 표
+6. [ ] **`.env.local` 작성**: `.env.local.example` 복사 후 URL, anon key, service_role key 입력 (Turnstile은 선택)
+7. [ ] **최초 최고관리자 생성**: Authentication → Users에서 `학번@ihbs.local` 사용자 생성 → SQL로 super_admin/active 지정 — `docs/ADMIN_GUIDE.md` 2절
+8. [ ] **로컬에서 흐름 확인**: `npm run dev` → `/admin/login` 로그인 → 다른 학번으로 `/admin/signup` 가입 신청 → 승인 → 방송/대본(파일 포함)/플레이리스트/공지/설정 입력 → 학생 화면 확인
+9. [ ] **설정 메뉴에서 인스타그램 주소 입력** (건의함 탭 연결)
+10. [ ] **배포** (Vercel 등) + 환경변수 등록 + Supabase Site URL 설정 — README "배포"
+11. [ ] **실제 폰 테스트**: 아이폰 Safari / 갤럭시 Chrome에서 홈 화면 추가 후 `docs/ADMIN_GUIDE.md` 6절 체크리스트
+12. [ ] **학교 공식 색상 HEX·로고 PNG 적용** (현재 임시 네이비 `#233988`, 임시 아이콘) — `docs/ADMIN_GUIDE.md` 4~5절
+13. [ ] **사연 개인정보 보관 기간 확정**: 현재 화면 문구는 "접수일로부터 6개월 후 삭제". 다르면 문구 수정, 학기마다 오래된 사연 삭제
+14. [ ] (선택) 아래 "확인 필요"의 사용하지 않는 파일 직접 삭제
 
 ## 판단 기록 (질문 대신 내린 결정)
 
@@ -126,3 +139,29 @@ _마지막 단계에서 순서대로 정리합니다._
 - 추가 수정: 기본 Next.js `app/favicon.ico`를 IHBS 아이콘으로 교체(아이콘 스크립트에서 생성). 첫 시도에서 Turbopack이 "ICO 안의 PNG는 RGBA여야 한다"며 빌드 실패 → PNG를 RGBA로 생성하도록 고쳐 해결(1회 수정).
 - lint: 통과 / build: 통과 / test: 53 통과
 - 내가 확인할 것: `docs/ADMIN_GUIDE.md` 6절 실기기 체크리스트
+
+## 9단계: 실행 안내와 다음 단계 ✅
+
+- `README.md`: 서비스 소개, 실행 방법(`npm install` → `npm run dev`, `.env.local` 없이도 동작), 확인 명령, 배포 방법, 문서 목록.
+- 다음 개발 제안: `docs/NEXT_STEPS.md`.
+- 사용자가 직접 할 일: 이 파일 맨 위 "내가 할 일" 목록(순서대로 정리).
+
+## 완료 기준 대비 현황
+
+| 기준 | 상태 |
+|---|---|
+| 폴더 안에 프로젝트 생성, `npm run build` 통과 | ✅ |
+| 학생이 로그인 없이 홈/방송/사연·신청곡/플레이리스트/대본 사용, 건의함은 인스타그램 | ✅ (인스타 주소는 설정에서 입력 필요) |
+| 방송 상태 자동 전환, KST 0~9시 날짜/요일 정확 | ✅ 단위 테스트로 검증 |
+| 홈에서 방송 중 여부·남은 시간 확인 | ✅ |
+| 플레이리스트 곡 제목 → 유튜브(직접/검색) | ✅ |
+| 가입 신청 → super_admin 승인 후에만 관리자 기능 | ✅ (실제 Supabase에서 확인 필요) |
+| pending/inactive/rejected는 RLS 수준에서도 차단 | ✅ PGlite RLS 테스트 통과 (실제 Supabase에서 재확인 필요) |
+| staff는 계정 관리 불가, 마지막 super_admin 삭제/강등 불가 | ✅ 트리거 + 서버 로직 |
+| 대본은 비공개 버킷, 공개분만 signed URL | ✅ |
+| service_role 키가 클라이언트 코드·빌드 결과에 없음 | ✅ 검색 0건 |
+| 외부 링크 http/https 검증 + noopener noreferrer | ✅ |
+| 아이폰/갤럭시 탭바 안전영역·한 번에 눌림 | ⏳ 코드 적용 + 체크리스트 작성, **실기기 확인은 사용자가 직접** |
+| 서비스 워커가 관리자/API/Supabase 응답을 캐시하지 않음 | ✅ |
+| 문서 6종 + README | ✅ |
+| 코드 수정 없이 관리자 페이지에서 운영 데이터 관리 | ✅ |

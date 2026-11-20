@@ -79,3 +79,20 @@ _마지막 단계에서 순서대로 정리합니다._
 - 판단: weekly 방송의 `is_cancelled=true`는 "모든 회차 휴방"으로 처리. 대본 날짜가 연결된 방송의 요일/날짜와 맞지 않으면 공개하지 않음(관리자 저장 시에도 검사).
 - test: 33 통과 / lint: 통과 / build: 통과
 - 내가 확인할 것: 없음
+
+## 6단계: 학생용 화면 ✅
+
+- 한 일:
+  - 홈(`/`): 로고·KST 날짜·환영 문구, 방송 상태 배너(ON AIR 맥박 표시 + 남은 시간/종료 시각, 아니면 "다음 방송 · N시간 N분 후" / "오늘 방송 종료" / 다음 일정), 바로가기 5개(인스타그램·플레이리스트·대본·사연·신청곡), 오늘의 방송, 플레이리스트 미리보기, 공지, 소개.
+  - `/broadcast`(오늘 + 14일 내 특별 편성 + 요일별 주간 편성표), `/request`(사연/신청곡/축하/고민/제보 한 화면), `/playlist`(날짜별, 오늘 맨 위), `/scripts`, `/scripts/[id]`.
+  - `components/layout/AutoRefresh.tsx`: 30초마다 + 앱 복귀(visibilitychange/focus) 시 `router.refresh()`, 다음 시작/종료 시각에 1회 갱신(지연 시간은 서버 시각으로 계산 → 기기 시계 무관).
+  - `POST /api/requests`: zod 검증(길이, 허용 유형, 동의 필수, 공백만 입력 거부), honeypot, 선택형 Turnstile, 30초 쿨다운(쿠키 + IP 메모리), anon 권한으로 insert(RLS WITH CHECK). 오류 로그에 개인정보 없음.
+  - 대본: `lib/scripts/publicScripts.ts`(server-only, service_role은 "공개 조건 통과 대본 조회/서명 URL"에만 사용), `GET /api/scripts/[id]/file`(조건 통과 시 300초 signed URL로 302, 아니면 404). docx는 서버에서 mammoth → sanitize-html, txt는 pre-wrap 텍스트, pdf는 iframe + 새 창, hwp/hwpx는 다운로드.
+  - 테스트 추가: 사연 검증, docx HTML sanitize, 플레이리스트 정렬 (총 45개 통과).
+- 확인: `next start`로 띄워 전 경로 200 응답, 보안 헤더/`/admin`·`/api` no-store, 사연 API 검증·honeypot·미연결 시 503 안내 확인. 브라우저(375×812)에서 홈, 신청곡 폼, 건의함 "준비 중" 토스트가 탭바 위에 뜨는 것 확인.
+- 판단:
+  - 플레이리스트: 미래 날짜(미리 등록한 내일 목록)는 학생에게 숨기고 자정이 지나면 자동 노출.
+  - 사연 개인정보 보관 기간 문구를 "접수일로부터 6개월 후 삭제"로 표기 (자동 삭제 기능은 없음 → 관리자가 주기적으로 삭제. "내가 할 일" 참고).
+  - 없는 대본 주소는 "볼 수 없는 대본이에요" 화면 (스트리밍 렌더링 특성상 HTTP 상태는 200, noindex).
+- lint: 통과 / build: 통과 / test: 45 통과
+- 내가 확인할 것: 실제 데이터가 들어간 상태에서의 화면, 대본 파일(pdf/docx/hwp) 열람

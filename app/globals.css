@@ -146,3 +146,31 @@ body {
     transition: none;
   }
 }
+
+/* docx 변환 대본 (sanitize 된 HTML) */
+.script-html h1,
+.script-html h2,
+.script-html h3 {
+  font-weight: 700;
+}
+.script-html ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.script-html ol {
+  list-style: decimal;
+  padding-left: 1.25rem;
+}
+.script-html table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.script-html td,
+.script-html th {
+  border: 1px solid var(--line);
+  padding: 4px 8px;
+}
+.script-html a {
+  color: var(--brand-primary);
+  text-decoration: underline;
+}

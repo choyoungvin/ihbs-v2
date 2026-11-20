@@ -1,15 +1,10 @@
 import "server-only";
-import { createClient } from "@supabase/supabase-js";
 import { fallbackBroadcasts, fallbackNotices, fallbackPlaylists, fallbackSettings } from "@/data/fallback";
 import type { Broadcast, Notice, PlaylistItem, PublicSettings } from "@/types/database";
-import { SUPABASE_ANON_KEY, SUPABASE_URL, isSupabaseConfigured } from "./env";
+import { isSupabaseConfigured } from "./env";
+import { createPublicSupabase as publicClient } from "./public";
 
-/** 학생 화면용 공개 조회 (anon key, 세션 없음, RLS 적용). 미연결 시 fallback data. */
-function publicClient() {
-  return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-  });
-}
+// 학생 화면용 공개 조회 (anon, RLS 적용). 미연결 시 fallback data.
 
 export class DataLoadError extends Error {
   constructor(what: string) {

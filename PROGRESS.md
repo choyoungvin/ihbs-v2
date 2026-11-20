@@ -55,3 +55,17 @@ _마지막 단계에서 순서대로 정리합니다._
   - 가입 트리거는 이메일이 `학번@ihbs.local` 형식이 아니면 가입을 거부(대시보드에서 다른 형식 이메일로 사용자를 만들면 오류가 남 → ADMIN_GUIDE에 안내).
 - lint: 통과 / build: 통과
 - 내가 확인할 것: 실제 Supabase SQL Editor에서 0001~0005 실행 후 RLS 테스트 실행
+
+## 4단계: 인증 (로그인, 가입 신청, 승인 대기, proxy, 권한 검증) ✅
+
+- 한 일:
+  - `/admin/login`, `/admin/signup`, `/admin/pending` (`app/admin/(auth)/`), 관리자 공통 레이아웃 `app/admin/(dashboard)/layout.tsx` (메뉴, members는 super_admin에게만 표시, 로그아웃).
+  - 서버 액션 `lib/auth/actions.ts`: zod 검증 → 학번을 서버에서만 내부 이메일로 변환(`lib/auth/internalEmail.ts`, server-only) → Supabase Auth. 로그인 실패는 항상 "학번 또는 비밀번호가 올바르지 않습니다." 한 가지 메시지.
+  - 가입: metadata에 student_id/name/department만 전달(role/status 미전송, DB 트리거가 staff/pending 강제), 약한 비밀번호 거부(8자 미만, 숫자만, 같은 문자 반복, 학번 포함), honeypot, 선택형 Turnstile(`NEXT_PUBLIC_TURNSTILE_SITE_KEY`+`TURNSTILE_SECRET_KEY` 둘 다 있을 때만 켜짐), 중복 학번은 "이미 가입 신청된 학번입니다."
+  - `proxy.ts` (Next 16의 middleware 대체): 비로그인 → login, pending → pending, inactive/rejected → 세션 종료 후 login 안내, staff의 /admin/members → /admin. 세션 확인은 `getUser()`.
+  - 서버 측 재검증 헬퍼 `lib/auth/session.ts` (`requireStaffPage`, `getActiveStaff`, `getActiveSuperAdmin`) — 7단계 서버 액션/API에서 매번 사용.
+- 판단:
+  - 로그인/가입은 서버 액션에서 처리(검증·오류 메시지 통제, 내부 이메일 변환이 클라이언트 번들에 안 들어감). 단점: Supabase Auth의 IP별 rate limit이 서버 IP 기준으로 걸림 → SECURITY.md에 안내.
+  - Supabase 미연결 시 `/admin`은 "미리보기 모드"(예시 데이터 + 경고 배너, 모든 쓰기 차단). 연결되면 이 모드는 자동으로 사라짐.
+- lint: 통과 / build: 통과
+- 내가 확인할 것: Supabase 연결 후 실제 가입 → 승인 → 로그인 흐름 (Supabase 없이 자동 테스트 불가)

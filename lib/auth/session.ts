@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
 import { isActiveStaff, isSuperAdmin } from "./permissions";
@@ -20,8 +21,28 @@ export async function getViewer(): Promise<Viewer | null> {
   return { userId: data.user.id, profile: profile ?? null };
 }
 
-/** 관리자 페이지용: 조건 불충족 시 적절한 화면으로 이동 */
+const PREVIEW_PROFILE: Profile = {
+  id: "preview",
+  auth_user_id: "preview",
+  student_id: "000000",
+  name: "미리보기",
+  role: "super_admin",
+  department: null,
+  position: null,
+  status: "active",
+  show_profile: false,
+  approved_by: null,
+  approved_at: null,
+  created_at: "",
+  updated_at: "",
+};
+
+/**
+ * 관리자 페이지용: 조건 불충족 시 적절한 화면으로 이동.
+ * Supabase 미연결(개발) 상태에서는 미리보기 프로필을 돌려주며, 모든 쓰기 동작은 서버 액션에서 차단된다.
+ */
 export async function requireStaffPage(): Promise<Profile> {
+  if (!isSupabaseConfigured()) return PREVIEW_PROFILE;
   const viewer = await getViewer();
   if (!viewer) redirect("/admin/login");
   if (viewer.profile?.status === "pending") redirect("/admin/pending");

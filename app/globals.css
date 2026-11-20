@@ -1,26 +1,148 @@
 @import "tailwindcss";
 
+/*
+ * IHBS 디자인 토큰 — 색상/간격/모서리/그림자는 이 파일에서만 정의한다.
+ * 학교 공식 색상이 정해지면 --brand-* 값만 바꾸면 된다.
+ * (manifest/브라우저 테마색은 CSS를 읽을 수 없어 lib/theme.ts 에 같은 값을 한 번 더 둔다)
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --brand-primary: #233988;
+  --brand-primary-dark: #1a2a66;
+  --brand-primary-soft: #eef1fa;
+  --surface: #ffffff;
+  --background: #f5f6f8;
+  --text: #191f28;
+  --muted: #5f6b7a;
+  --line: #e5e8eb;
+  --onair: #e5312b;
+  --onair-soft: #fdecea;
+  --success: #0f9d58;
+  --success-soft: #e7f6ee;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --danger: #d92d20;
+  --danger-soft: #fdecea;
+
+  --tabbar-height: 56px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
 }
 
 @theme inline {
+  --color-brand: var(--brand-primary);
+  --color-brand-dark: var(--brand-primary-dark);
+  --color-brand-soft: var(--brand-primary-soft);
+  --color-surface: var(--surface);
   --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-onair: var(--onair);
+  --color-onair-soft: var(--onair-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --radius-card: 20px;
+  --radius-control: 12px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
+
+  /* 글자 크기 3단계: title / body / caption */
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.35;
+  --text-body: 1rem;
+  --text-body--line-height: 1.55;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.45;
+
+  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR",
+    "Malgun Gothic", system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
+  min-height: 100dvh;
   background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
+/* 탭/카드 링크: 터치 지연과 더블탭 확대 방지 */
+.touch-target {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 하단 탭바 */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  padding-bottom: var(--safe-bottom);
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tabbar-item {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  min-height: var(--tabbar-height);
+  transition: transform 80ms ease, background-color 80ms ease;
+}
+.tabbar-item:active {
+  transform: scale(0.94);
+  background-color: var(--brand-primary-soft);
+}
+
+/* 본문 하단 여백 = 탭바 높이 + 안전 영역 */
+.with-tabbar {
+  padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 24px);
+}
+
+/* 탭바 위에 뜨는 토스트 */
+.above-tabbar {
+  bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 12px);
+}
+
+@keyframes onair-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+}
+.onair-dot {
+  animation: onair-pulse 1.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onair-dot {
+    animation: none;
+  }
+  .tabbar-item {
+    transition: none;
+  }
 }

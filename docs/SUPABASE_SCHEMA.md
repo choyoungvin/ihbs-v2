@@ -1,0 +1,773 @@
+# Supabase 스키마 (IHBS v2)
+
+> 이 문서는 `npm run docs:schema`로 `supabase/migrations/*.sql`과 `supabase/tests/rls_test.sql`에서 자동 생성됩니다. SQL을 고칠 때는 migrations 파일을 수정한 뒤 문서를 다시 생성하세요.
+
+## 실행 방법
+
+1. Supabase 대시보드 → **SQL Editor** → New query
+2. 아래 1번부터 순서대로 SQL 블록을 하나씩 붙여 넣고 **Run** (모든 파일은 다시 실행해도 안전하게 작성되어 있습니다)
+3. 마지막 "RLS 검증 테스트"를 실행해 `ALL RLS TESTS PASSED`가 나오는지 확인
+
+## 구조 요약
+
+| 테이블 | 일반 학우(anon) | 승인 대기/비활성/거절 | staff (active) | super_admin (active) |
+|---|---|---|---|---|
+| profiles | ✗ | 본인 행 조회만 | 본인 행 조회만 | 전체 조회/수정/삭제 |
+| broadcasts | 조회 | 조회 | 조회/쓰기 | 조회/쓰기 |
+| scripts | ✗ (서버 API로만 공개분 열람) | ✗ | 조회/쓰기 | 조회/쓰기 |
+| playlists | 조회 | 조회 | 조회/쓰기 | 조회/쓰기 |
+| stories / song_requests | INSERT만 (WITH CHECK) | INSERT만 | 조회, 상태(status)만 수정, 삭제 | 동일 |
+| notices | is_public=true 조회 | 공개분 조회 | 전체 | 전체 |
+| app_settings | is_public=true 조회 | 공개분 조회 | 전체 | 전체 |
+| admin_audit_logs | ✗ | ✗ | ✗ | 조회만 (기록은 트리거/서버) |
+| storage `scripts` 버킷 | ✗ (signed URL만) | ✗ | 업로드/조회/삭제 | 동일 |
+
+- 권한 판단은 `public.is_active_staff()`, `public.is_super_admin()` (SECURITY DEFINER, `search_path = ''`)로만 합니다. 정책 안에서 profiles를 직접 서브쿼리하지 않아 무한 재귀가 생기지 않습니다.
+- 가입 트리거(`handle_new_user`)는 role=`staff`, status=`pending`을 강제하고 metadata의 `student_id`, `name`, `department`만 읽습니다. 이메일이 `학번@ihbs.local` 형식이 아니면 가입이 거부됩니다.
+- `guard_profile_change` 트리거: 학번/계정 연결 변경 금지, 마지막 super_admin 강등·비활성화·삭제 금지, 자기 자신 강등·삭제 금지, 승인 시 `approved_by`/`approved_at` 자동 기록.
+- `log_profile_change` 트리거: 승인/거절/비활성화/권한 변경을 `admin_audit_logs`에 자동 기록. 계정 삭제 기록은 서버 API가 service_role로 남깁니다.
+- 사연/신청곡은 컬럼 권한으로 `status`만 UPDATE 가능 (내용 수정 불가).
+
+## 1. `0001_tables.sql`
+
+```sql
+-- 0001: 테이블, CHECK 제약, updated_at 트리거
+-- Supabase SQL Editor 에 그대로 붙여 넣어 실행 가능 (순서: 0001 → 0005)
+
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+-- 방송국원 (members 테이블은 만들지 않는다)
+create table if not exists public.profiles (
+  id uuid primary key default gen_random_uuid(),
+  auth_user_id uuid not null unique references auth.users (id) on delete cascade,
+  student_id text not null unique check (student_id ~ '^[0-9]{6,10}$'),
+  name text not null check (char_length(btrim(name)) between 1 and 30),
+  role text not null default 'staff' check (role in ('staff', 'super_admin')),
+  department text check (department is null or char_length(department) <= 50),
+  position text check (position is null or char_length(position) <= 50),
+  status text not null default 'pending' check (status in ('pending', 'active', 'inactive', 'rejected')),
+  show_profile boolean not null default false,
+  approved_by uuid references public.profiles (id) on delete set null,
+  approved_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.broadcasts (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(btrim(title)) between 1 and 100),
+  schedule_type text not null check (schedule_type in ('weekly', 'date')),
+  day_of_week smallint check (day_of_week between 0 and 6),
+  broadcast_date date,
+  broadcast_time time not null,
+  end_time time not null,
+  host text check (host is null or char_length(host) <= 50),
+  corner_name text check (corner_name is null or char_length(corner_name) <= 50),
+  description text check (description is null or char_length(description) <= 1000),
+  is_cancelled boolean not null default false,
+  cancelled_dates date[] not null default '{}',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint broadcasts_schedule_shape check (
+    (schedule_type = 'weekly' and day_of_week is not null and broadcast_date is null)
+    or (schedule_type = 'date' and broadcast_date is not null and day_of_week is null)
+  ),
+  constraint broadcasts_time_differs check (broadcast_time <> end_time)
+);
+
+create table if not exists public.scripts (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(btrim(title)) between 1 and 100),
+  broadcast_id uuid references public.broadcasts (id) on delete set null,
+  broadcast_date date,
+  corner_name text check (corner_name is null or char_length(corner_name) <= 50),
+  writer text check (writer is null or char_length(writer) <= 50),
+  script_content text check (script_content is null or char_length(script_content) <= 50000),
+  file_path text check (file_path is null or file_path ~ '^[0-9a-f-]{36}\.(pdf|docx|hwp|hwpx|txt)$'),
+  file_name text check (file_name is null or char_length(file_name) <= 200),
+  file_type text check (file_type is null or file_type in ('pdf', 'docx', 'hwp', 'hwpx', 'txt')),
+  is_public boolean not null default false,
+  notes text check (notes is null or char_length(notes) <= 1000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint scripts_file_consistency check (
+    (file_path is null and file_type is null) or (file_path is not null and file_type is not null)
+  )
+);
+
+create table if not exists public.playlists (
+  id uuid primary key default gen_random_uuid(),
+  broadcast_date date not null,
+  broadcast_title text check (broadcast_title is null or char_length(broadcast_title) <= 100),
+  song_title text not null check (char_length(btrim(song_title)) between 1 and 200),
+  artist text not null check (char_length(btrim(artist)) between 1 and 100),
+  description text check (description is null or char_length(description) <= 500),
+  host text check (host is null or char_length(host) <= 50),
+  external_url text check (external_url is null or (external_url ~* '^https?://' and char_length(external_url) <= 2048)),
+  display_order integer not null default 0 check (display_order between 0 and 1000),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.stories (
+  id uuid primary key default gen_random_uuid(),
+  nickname text check (nickname is null or char_length(nickname) <= 30),
+  is_anonymous boolean not null default false,
+  category text not null check (category in ('story', 'congratulation', 'concern', 'report', 'other')),
+  content text not null check (char_length(btrim(content)) between 1 and 2000),
+  contact_allowed boolean not null default false,
+  contact_info text check (contact_info is null or char_length(contact_info) <= 100),
+  privacy_agreed boolean not null check (privacy_agreed = true),
+  status text not null default 'pending' check (status in ('pending', 'confirmed', 'aired', 'held')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.song_requests (
+  id uuid primary key default gen_random_uuid(),
+  nickname text check (nickname is null or char_length(nickname) <= 30),
+  is_anonymous boolean not null default false,
+  song_title text not null check (char_length(btrim(song_title)) between 1 and 200),
+  artist text not null check (char_length(btrim(artist)) between 1 and 100),
+  message text check (message is null or char_length(message) <= 1000),
+  contact_allowed boolean not null default false,
+  contact_info text check (contact_info is null or char_length(contact_info) <= 100),
+  privacy_agreed boolean not null check (privacy_agreed = true),
+  status text not null default 'pending' check (status in ('pending', 'confirmed', 'selected', 'held')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.notices (
+  id uuid primary key default gen_random_uuid(),
+  title text not null check (char_length(btrim(title)) between 1 and 100),
+  content text not null check (char_length(btrim(content)) between 1 and 5000),
+  category text check (category is null or char_length(category) <= 30),
+  author text check (author is null or char_length(author) <= 50),
+  is_public boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.app_settings (
+  id uuid primary key default gen_random_uuid(),
+  key text not null unique check (key ~ '^[a-z_]{1,50}$'),
+  value text check (value is null or char_length(value) <= 2000),
+  description text check (description is null or char_length(description) <= 200),
+  is_public boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint app_settings_instagram_url check (
+    key <> 'instagram_url' or value is null or value = ''
+    or value ~ '^https://(www\.)?instagram\.com(/[A-Za-z0-9._/?=&%-]*)?$'
+  )
+);
+
+create table if not exists public.admin_audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid references public.profiles (id) on delete set null,
+  action text not null check (char_length(action) between 1 and 50),
+  target_id uuid,
+  detail jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists broadcasts_day_idx on public.broadcasts (day_of_week);
+create index if not exists broadcasts_date_idx on public.broadcasts (broadcast_date);
+create index if not exists scripts_date_idx on public.scripts (broadcast_date desc);
+create index if not exists playlists_date_idx on public.playlists (broadcast_date desc, display_order);
+create index if not exists stories_status_idx on public.stories (status, created_at desc);
+create index if not exists song_requests_status_idx on public.song_requests (status, created_at desc);
+create index if not exists audit_created_idx on public.admin_audit_logs (created_at desc);
+
+do $$
+declare t text;
+begin
+  foreach t in array array['profiles','broadcasts','scripts','playlists','stories','song_requests','notices','app_settings','admin_audit_logs']
+  loop
+    execute format('drop trigger if exists set_updated_at on public.%I', t);
+    execute format('create trigger set_updated_at before update on public.%I for each row execute function public.set_updated_at()', t);
+  end loop;
+end;
+$$;
+```
+
+## 2. `0002_auth_functions_triggers.sql`
+
+```sql
+-- 0002: 권한 헬퍼 함수, 가입 트리거, 최고관리자 보호 트리거, 감사 로그 트리거
+-- 모든 SECURITY DEFINER 함수는 search_path = '' 로 고정하고 스키마를 명시한다.
+
+-- 현재 로그인 사용자가 승인된(active) staff 또는 super_admin 인지
+create or replace function public.is_active_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.auth_user_id = auth.uid()
+      and p.status = 'active'
+      and p.role in ('staff', 'super_admin')
+  );
+$$;
+
+create or replace function public.is_super_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.auth_user_id = auth.uid()
+      and p.status = 'active'
+      and p.role = 'super_admin'
+  );
+$$;
+
+create or replace function public.current_profile_id()
+returns uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.id from public.profiles p where p.auth_user_id = auth.uid();
+$$;
+
+-- 대시보드용: 활성 방송국원 수 (active staff 만 호출 가능)
+create or replace function public.count_active_members()
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when public.is_active_staff()
+    then (select count(*)::int from public.profiles where status = 'active')
+    else 0 end;
+$$;
+
+revoke all on function public.is_active_staff() from public;
+revoke all on function public.is_super_admin() from public;
+revoke all on function public.current_profile_id() from public;
+revoke all on function public.count_active_members() from public;
+grant execute on function public.is_active_staff() to anon, authenticated;
+grant execute on function public.is_super_admin() to anon, authenticated;
+grant execute on function public.current_profile_id() to authenticated;
+grant execute on function public.count_active_members() to authenticated;
+
+-- 가입 시 profiles 행 생성. role/status 는 항상 staff/pending 으로 강제하고
+-- metadata 에서는 student_id, name, department 만 읽는다.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_student_id text;
+  v_name text;
+  v_department text;
+begin
+  v_student_id := btrim(coalesce(new.raw_user_meta_data ->> 'student_id', split_part(new.email, '@', 1)));
+  v_name := btrim(coalesce(new.raw_user_meta_data ->> 'name', ''));
+  v_department := nullif(btrim(coalesce(new.raw_user_meta_data ->> 'department', '')), '');
+
+  if v_student_id !~ '^[0-9]{6,10}$' or lower(new.email) <> v_student_id || '@ihbs.local' then
+    raise exception 'invalid_student_id' using errcode = '22023';
+  end if;
+  if v_name = '' then
+    v_name := v_student_id; -- 대시보드에서 수동 생성한 최초 관리자 등
+  end if;
+
+  insert into public.profiles (auth_user_id, student_id, name, department, role, status)
+  values (new.id, v_student_id, left(v_name, 30), left(v_department, 50), 'staff', 'pending');
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.handle_new_user();
+
+-- 프로필 변경 보호:
+--  * auth_user_id / student_id 변경 금지
+--  * 마지막 active super_admin 은 강등/비활성화/삭제 불가
+--  * 자기 자신의 권한을 낮추거나 비활성화/삭제 불가
+--  * 승인 시 approved_by / approved_at 자동 기록
+create or replace function public.guard_profile_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_actor uuid := auth.uid();
+  v_other_admins int;
+  v_losing_admin boolean;
+begin
+  if tg_op = 'UPDATE' then
+    if new.auth_user_id <> old.auth_user_id or new.student_id <> old.student_id then
+      raise exception 'immutable_columns' using errcode = '42501';
+    end if;
+    v_losing_admin := old.role = 'super_admin' and old.status = 'active'
+      and (new.role <> 'super_admin' or new.status <> 'active');
+  else
+    v_losing_admin := old.role = 'super_admin' and old.status = 'active';
+  end if;
+
+  if v_losing_admin then
+    perform pg_advisory_xact_lock(hashtext('ihbs_super_admin_guard'));
+    if v_actor is not null and old.auth_user_id = v_actor then
+      raise exception 'cannot_demote_self' using errcode = '42501';
+    end if;
+    select count(*) into v_other_admins from public.profiles
+      where role = 'super_admin' and status = 'active' and id <> old.id;
+    if v_other_admins = 0 then
+      raise exception 'last_super_admin' using errcode = '42501';
+    end if;
+  end if;
+
+  if tg_op = 'DELETE' then
+    if v_actor is not null and old.auth_user_id = v_actor then
+      raise exception 'cannot_delete_self' using errcode = '42501';
+    end if;
+    return old;
+  end if;
+
+  if new.status = 'active' and old.status <> 'active' then
+    new.approved_by := public.current_profile_id();
+    new.approved_at := now();
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists guard_profile_change on public.profiles;
+create trigger guard_profile_change
+  before update or delete on public.profiles
+  for each row execute function public.guard_profile_change();
+
+-- 감사 로그: 상태/권한 변경을 자동 기록 (클라이언트는 직접 INSERT 할 수 없다)
+create or replace function public.log_profile_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_action text;
+begin
+  if new.status is distinct from old.status then
+    v_action := case
+      when old.status = 'pending' and new.status = 'active' then 'member.approve'
+      when new.status = 'rejected' then 'member.reject'
+      when new.status = 'inactive' then 'member.deactivate'
+      when new.status = 'active' then 'member.activate'
+      else 'member.status'
+    end;
+    insert into public.admin_audit_logs (actor_id, action, target_id, detail)
+    values (public.current_profile_id(), v_action, new.id,
+      jsonb_build_object('student_id', new.student_id, 'from', old.status, 'to', new.status));
+  end if;
+  if new.role is distinct from old.role then
+    insert into public.admin_audit_logs (actor_id, action, target_id, detail)
+    values (public.current_profile_id(), 'member.role', new.id,
+      jsonb_build_object('student_id', new.student_id, 'from', old.role, 'to', new.role));
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists log_profile_change on public.profiles;
+create trigger log_profile_change
+  after update on public.profiles
+  for each row execute function public.log_profile_change();
+
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+revoke all on function public.guard_profile_change() from public, anon, authenticated;
+revoke all on function public.log_profile_change() from public, anon, authenticated;
+```
+
+## 3. `0003_rls_policies.sql`
+
+```sql
+-- 0003: RLS. 모든 테이블에 RLS 를 켜고(정책이 없으면 접근 불가) 필요한 정책만 추가한다.
+-- 정책은 profiles 를 직접 서브쿼리하지 않고 SECURITY DEFINER 헬퍼 함수를 사용한다 (무한 재귀 방지).
+
+alter table public.profiles enable row level security;
+alter table public.broadcasts enable row level security;
+alter table public.scripts enable row level security;
+alter table public.playlists enable row level security;
+alter table public.stories enable row level security;
+alter table public.song_requests enable row level security;
+alter table public.notices enable row level security;
+alter table public.app_settings enable row level security;
+alter table public.admin_audit_logs enable row level security;
+
+-- 재실행 가능하도록 기존 정책 정리
+do $$
+declare r record;
+begin
+  for r in select policyname, tablename from pg_policies where schemaname = 'public'
+    and tablename in ('profiles','broadcasts','scripts','playlists','stories','song_requests','notices','app_settings','admin_audit_logs')
+  loop
+    execute format('drop policy if exists %I on public.%I', r.policyname, r.tablename);
+  end loop;
+end;
+$$;
+
+-- profiles: 본인 행 조회, super_admin 전체 조회/수정/삭제. INSERT 정책 없음(가입 트리거만 생성).
+create policy profiles_select_self on public.profiles
+  for select to authenticated using (auth_user_id = (select auth.uid()));
+create policy profiles_select_admin on public.profiles
+  for select to authenticated using ((select public.is_super_admin()));
+create policy profiles_update_admin on public.profiles
+  for update to authenticated using ((select public.is_super_admin())) with check ((select public.is_super_admin()));
+create policy profiles_delete_admin on public.profiles
+  for delete to authenticated using ((select public.is_super_admin()));
+
+-- broadcasts: 누구나 조회, active staff 만 쓰기
+create policy broadcasts_select_all on public.broadcasts for select to anon, authenticated using (true);
+create policy broadcasts_write_staff on public.broadcasts for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+
+-- scripts: 일반 사용자 직접 조회 불가. 학생 열람은 서버 API(service_role, 공개 조건 통과분만)로만.
+create policy scripts_all_staff on public.scripts for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+
+-- playlists: 누구나 조회, staff 쓰기
+create policy playlists_select_all on public.playlists for select to anon, authenticated using (true);
+create policy playlists_write_staff on public.playlists for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+
+-- stories / song_requests: 누구나 INSERT (서버 측 제약), 조회/수정/삭제는 staff 만
+create policy stories_insert_public on public.stories for insert to anon, authenticated
+  with check (
+    privacy_agreed = true
+    and status = 'pending'
+    and char_length(btrim(content)) between 1 and 2000
+    and category in ('story', 'congratulation', 'concern', 'report', 'other')
+    and (nickname is null or char_length(nickname) <= 30)
+    and (contact_info is null or char_length(contact_info) <= 100)
+  );
+create policy stories_select_staff on public.stories for select to authenticated using ((select public.is_active_staff()));
+create policy stories_update_staff on public.stories for update to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy stories_delete_staff on public.stories for delete to authenticated using ((select public.is_active_staff()));
+
+create policy song_requests_insert_public on public.song_requests for insert to anon, authenticated
+  with check (
+    privacy_agreed = true
+    and status = 'pending'
+    and char_length(btrim(song_title)) between 1 and 200
+    and char_length(btrim(artist)) between 1 and 100
+    and (message is null or char_length(message) <= 1000)
+    and (nickname is null or char_length(nickname) <= 30)
+    and (contact_info is null or char_length(contact_info) <= 100)
+  );
+create policy song_requests_select_staff on public.song_requests for select to authenticated using ((select public.is_active_staff()));
+create policy song_requests_update_staff on public.song_requests for update to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy song_requests_delete_staff on public.song_requests for delete to authenticated using ((select public.is_active_staff()));
+
+-- 사연/신청곡 내용 수정 금지: UPDATE 는 status 컬럼만 허용
+revoke update on public.stories from anon, authenticated;
+revoke update on public.song_requests from anon, authenticated;
+grant update (status) on public.stories to authenticated;
+grant update (status) on public.song_requests to authenticated;
+
+-- notices: 공개 공지만 누구나, staff 는 전체
+create policy notices_select_public on public.notices for select to anon, authenticated using (is_public = true);
+create policy notices_select_staff on public.notices for select to authenticated using ((select public.is_active_staff()));
+create policy notices_write_staff on public.notices for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+
+-- app_settings: 공개 키만 누구나, staff 는 전체
+create policy app_settings_select_public on public.app_settings for select to anon, authenticated using (is_public = true);
+create policy app_settings_select_staff on public.app_settings for select to authenticated using ((select public.is_active_staff()));
+create policy app_settings_write_staff on public.app_settings for all to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+
+-- admin_audit_logs: super_admin 만 조회. INSERT/UPDATE/DELETE 정책 없음 (트리거/서버 service_role 만 기록)
+create policy audit_select_admin on public.admin_audit_logs for select to authenticated using ((select public.is_super_admin()));
+revoke insert, update, delete on public.admin_audit_logs from anon, authenticated;
+```
+
+## 4. `0004_storage.sql`
+
+```sql
+-- 0004: 대본 파일용 비공개(private) 버킷과 Storage 정책
+-- 용량 10MB, MIME 화이트리스트는 버킷 설정으로 서버에서 강제된다.
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'scripts',
+  'scripts',
+  false,
+  10485760,
+  array[
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/x-hwp',
+    'application/haansofthwp',
+    'application/vnd.hancom.hwp',
+    'application/vnd.hancom.hwpx',
+    'application/haansofthwpx',
+    'text/plain'
+  ]
+)
+on conflict (id) do update
+  set public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists scripts_storage_select_staff on storage.objects;
+drop policy if exists scripts_storage_insert_staff on storage.objects;
+drop policy if exists scripts_storage_update_staff on storage.objects;
+drop policy if exists scripts_storage_delete_staff on storage.objects;
+
+-- 파일명은 무작위 uuid + 허용 확장자만 (원본 파일명은 scripts.file_name 에만 저장)
+create policy scripts_storage_select_staff on storage.objects for select to authenticated
+  using (bucket_id = 'scripts' and (select public.is_active_staff()));
+create policy scripts_storage_insert_staff on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'scripts'
+    and (select public.is_active_staff())
+    and name ~ '^[0-9a-f-]{36}\.(pdf|docx|hwp|hwpx|txt)$'
+  );
+create policy scripts_storage_update_staff on storage.objects for update to authenticated
+  using (bucket_id = 'scripts' and (select public.is_active_staff()))
+  with check (bucket_id = 'scripts' and (select public.is_active_staff()) and name ~ '^[0-9a-f-]{36}\.(pdf|docx|hwp|hwpx|txt)$');
+create policy scripts_storage_delete_staff on storage.objects for delete to authenticated
+  using (bucket_id = 'scripts' and (select public.is_active_staff()));
+-- anon 정책 없음: 학생은 서버가 발급한 짧은 유효기간 signed URL 로만 열람
+```
+
+## 5. `0005_seed_settings.sql`
+
+```sql
+-- 0005: 기본 설정 값 (관리자 페이지 > 설정에서 수정)
+insert into public.app_settings (key, value, description, is_public) values
+  ('station_name', 'IHBS 교육방송국', '방송국 이름', true),
+  ('station_description', '인하공업전문대학 교육방송국 IHBS입니다.', '방송국 소개', true),
+  ('welcome_message', '오늘도 IHBS와 함께해요!', '홈 화면 환영 문구', true),
+  ('lunch_broadcast_time', '12:40 ~ 13:00', '점심방송 기본 시간 (안내용)', true),
+  ('instagram_url', '', '방송국 인스타그램 주소 (건의함 버튼 연결)', true),
+  ('contact_email', '', '대표 이메일', false)
+on conflict (key) do nothing;
+```
+
+## 6. RLS 검증 테스트 (`supabase/tests/rls_test.sql`)
+
+마이그레이션을 모두 실행한 뒤 아래 SQL 전체를 실행한다. 마지막이 `rollback` 이라 데이터가 남지 않는다. `ALL RLS TESTS PASSED` 가 보이면 통과, `FAIL: ...` 오류가 나면 해당 항목이 잘못된 것이다.
+
+```sql
+-- RLS 검증 테스트 (anon / pending / staff / super_admin 관점)
+-- 사용법: 0001~0005 마이그레이션 실행 후, Supabase SQL Editor 에 이 파일 전체를 붙여 넣고 실행.
+-- 맨 끝이 ROLLBACK 이므로 테스트 데이터는 남지 않는다.
+-- 오류 없이 끝나면 전부 통과. 실패하면 'FAIL: ...' 메시지와 함께 중단된다.
+
+begin;
+
+-- 테스트용 계정 (학번 99000001~99000004, 실제 학번과 겹치지 않게)
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-0000000000a1', '99000001@ihbs.local', '{"student_id":"99000001","name":"테스트관리자"}'),
+  ('00000000-0000-0000-0000-0000000000a2', '99000002@ihbs.local', '{"student_id":"99000002","name":"테스트국원"}'),
+  ('00000000-0000-0000-0000-0000000000a3', '99000003@ihbs.local', '{"student_id":"99000003","name":"승인대기","role":"super_admin","status":"active"}'),
+  ('00000000-0000-0000-0000-0000000000a4', '99000004@ihbs.local', '{"student_id":"99000004","name":"비활성"}');
+
+-- 가입 트리거는 metadata 의 role/status 를 무시해야 한다
+do $$ begin
+  assert (select role = 'staff' and status = 'pending' from public.profiles where student_id = '99000003'),
+    'FAIL: signup trigger trusted client role/status';
+end $$;
+
+-- 잘못된 학번 형식은 가입 자체가 거부되어야 한다
+do $$ begin
+  begin
+    insert into auth.users (id, email, raw_user_meta_data)
+      values ('00000000-0000-0000-0000-0000000000b1', 'abc@ihbs.local', '{"student_id":"abc"}');
+    raise exception 'FAIL: invalid student id accepted';
+  exception when invalid_parameter_value then null;
+  end;
+end $$;
+
+-- 관리자 권한은 SQL(대시보드)로만 부여
+update public.profiles set role = 'super_admin', status = 'active' where student_id = '99000001';
+update public.profiles set status = 'active' where student_id = '99000002';
+update public.profiles set status = 'inactive' where student_id = '99000004';
+
+insert into public.stories (nickname, category, content, privacy_agreed) values ('테스트', 'story', '테스트 사연', true);
+insert into public.scripts (title) values ('테스트 대본');
+insert into public.notices (title, content, is_public) values ('비공개 공지', '내용', false);
+insert into public.app_settings (key, value, is_public) values ('test_private_key', 'secret', false);
+
+------------------------------------------------------------------ anon
+set local role anon;
+select set_config('request.jwt.claims', '', true);
+
+do $$ begin
+  perform 1 from public.broadcasts;
+  assert (select count(*) from public.stories) = 0, 'FAIL: anon can read stories';
+  assert (select count(*) from public.song_requests) = 0, 'FAIL: anon can read song_requests';
+  assert (select count(*) from public.scripts) = 0, 'FAIL: anon can read scripts';
+  assert (select count(*) from public.profiles) = 0, 'FAIL: anon can read profiles';
+  assert (select count(*) from public.admin_audit_logs) = 0, 'FAIL: anon can read audit logs';
+  assert (select count(*) from public.notices where is_public = false) = 0, 'FAIL: anon can read private notices';
+  assert (select count(*) from public.app_settings where is_public = false) = 0, 'FAIL: anon can read private settings';
+  assert (select count(*) from storage.objects where bucket_id = 'scripts') = 0, 'FAIL: anon can list script files';
+end $$;
+
+-- anon 은 정상 사연을 넣을 수 있다
+insert into public.stories (nickname, category, content, privacy_agreed) values ('익명', 'story', '안녕하세요', true);
+insert into public.song_requests (nickname, song_title, artist, privacy_agreed) values ('익명', '곡', '가수', true);
+
+do $$ begin
+  begin
+    insert into public.stories (category, content, privacy_agreed) values ('story', '동의 안 함', false);
+    raise exception 'FAIL: story without privacy agreement accepted';
+  exception when check_violation or insufficient_privilege then null;
+  end;
+  begin
+    insert into public.stories (category, content, privacy_agreed, status) values ('story', '상태 조작', true, 'aired');
+    raise exception 'FAIL: anon set story status';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.stories (category, content, privacy_agreed) values ('story', '   ', true);
+    raise exception 'FAIL: blank story accepted';
+  exception when check_violation or insufficient_privilege then null;
+  end;
+  begin
+    insert into public.broadcasts (title, schedule_type, day_of_week, broadcast_time, end_time)
+      values ('해킹', 'weekly', 1, '12:00', '13:00');
+    raise exception 'FAIL: anon inserted broadcast';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.admin_audit_logs (action) values ('forged');
+    raise exception 'FAIL: anon inserted audit log';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+------------------------------------------------------------------ pending (승인 대기)
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
+
+do $$ begin
+  assert (select count(*) from public.profiles) = 1, 'FAIL: pending sees other profiles';
+  assert (select count(*) from public.stories) = 0, 'FAIL: pending can read stories';
+  assert (select count(*) from public.scripts) = 0, 'FAIL: pending can read scripts';
+  assert not public.is_active_staff(), 'FAIL: pending treated as active staff';
+  update public.profiles set role = 'super_admin', status = 'active';
+  begin
+    insert into public.broadcasts (title, schedule_type, day_of_week, broadcast_time, end_time)
+      values ('대기자', 'weekly', 1, '12:00', '13:00');
+    raise exception 'FAIL: pending inserted broadcast';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+------------------------------------------------------------------ inactive (비활성)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a4","role":"authenticated"}', true);
+do $$ begin
+  assert (select count(*) from public.stories) = 0, 'FAIL: inactive can read stories';
+  assert not public.is_active_staff(), 'FAIL: inactive treated as active staff';
+end $$;
+
+reset role;
+do $$ begin
+  assert (select role = 'staff' and status = 'pending' from public.profiles where student_id = '99000003'),
+    'FAIL: pending user changed own role/status';
+end $$;
+
+------------------------------------------------------------------ staff
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+
+do $$ begin
+  assert (select count(*) from public.stories) >= 1, 'FAIL: staff cannot read stories';
+  assert (select count(*) from public.scripts) >= 1, 'FAIL: staff cannot read scripts';
+  assert (select count(*) from public.profiles) = 1, 'FAIL: staff sees other profiles';
+  assert (select count(*) from public.admin_audit_logs) = 0, 'FAIL: staff can read audit logs';
+  assert (select count(*) from public.notices where is_public = false) >= 1, 'FAIL: staff cannot read private notices';
+  assert public.count_active_members() >= 2, 'FAIL: count_active_members';
+
+  insert into public.broadcasts (title, schedule_type, day_of_week, broadcast_time, end_time)
+    values ('국원 방송', 'weekly', 2, '12:40', '13:00');
+  update public.stories set status = 'confirmed';
+  begin
+    update public.stories set content = '내용 변경';
+    raise exception 'FAIL: staff edited story content';
+  exception when insufficient_privilege then null;
+  end;
+  -- 다른 사람 프로필 수정 시도 (정책상 0행)
+  update public.profiles set role = 'super_admin' where student_id = '99000003';
+end $$;
+
+reset role;
+do $$ begin
+  assert (select role = 'staff' from public.profiles where student_id = '99000003'), 'FAIL: staff changed other profile';
+end $$;
+
+------------------------------------------------------------------ super_admin
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+
+do $$ begin
+  assert (select count(*) from public.profiles) >= 4, 'FAIL: super_admin cannot list profiles';
+  update public.profiles set status = 'active' where student_id = '99000003';
+  assert (select approved_by is not null and approved_at is not null from public.profiles where student_id = '99000003'),
+    'FAIL: approved_by/approved_at not recorded';
+  assert (select count(*) from public.admin_audit_logs where action = 'member.approve') >= 1, 'FAIL: approve not audited';
+
+  begin
+    update public.profiles set role = 'staff' where student_id = '99000001';
+    raise exception 'FAIL: super_admin demoted self';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    delete from public.profiles where student_id = '99000001';
+    raise exception 'FAIL: super_admin deleted self';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- 마지막 super_admin 보호 (다른 경로로 강등 시도)
+reset role;
+do $$ begin
+  begin
+    update public.profiles set status = 'inactive' where student_id = '99000001';
+    raise exception 'FAIL: last super_admin deactivated';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.profiles set student_id = '99000009' where student_id = '99000002';
+    raise exception 'FAIL: student_id changed';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+select 'ALL RLS TESTS PASSED' as result;
+
+rollback;
+```

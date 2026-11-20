@@ -38,3 +38,20 @@ _마지막 단계에서 순서대로 정리합니다._
 - 판단: manifest는 `public/manifest.json` 대신 Next.js 공식 `app/manifest.ts` 사용(테마색을 `lib/theme.ts`에서 가져와 중복 최소화). 높이는 `100dvh`만 사용.
 - lint: 통과 / build: 통과
 - 내가 확인할 것: 아이콘은 임시(남색 바탕 + IHBS 글자). 실제 로고로 교체 필요.
+
+## 3단계: Supabase 스키마, RLS, 트리거, 클라이언트 구조 ✅
+
+- 한 일:
+  - `supabase/migrations/0001~0005` (테이블+CHECK, 헬퍼 함수/가입 트리거/최고관리자 보호/감사 로그 트리거, RLS, Storage 비공개 버킷, 기본 설정 값)
+  - `supabase/tests/rls_test.sql`: anon / pending / inactive / staff / super_admin 관점 RLS 테스트 (트랜잭션 + rollback)
+  - `docs/SUPABASE_SCHEMA.md`: `npm run docs:schema`로 위 SQL에서 자동 생성 (문서와 SQL이 어긋나지 않게)
+  - `lib/supabase/{env,client,server,admin(server-only),queries}.ts`, `lib/auth/{permissions,session,internalEmail}.ts`
+- 검증: 로컬에 Postgres가 없어 scratchpad에 PGlite(인메모리 Postgres)를 설치하고 auth/storage 스키마를 흉내 낸 뒤 마이그레이션 + RLS 테스트 실행 → `ALL RLS TESTS PASSED`. 일부러 정책을 깨뜨리면(anon 조회 허용, 보호 트리거 삭제) 테스트가 실패하는 것도 확인. (실제 Supabase에서의 실행은 사용자가 확인)
+- 판단:
+  - `pgcrypto` 확장 생성 줄 제거: `gen_random_uuid()`는 Postgres 13+ 기본 내장.
+  - 사연/신청곡 "내용 수정 불가"를 컬럼 권한(`grant update (status)`)으로 DB에서 강제.
+  - 감사 로그는 DB 트리거가 자동 기록 → 클라이언트가 로그를 위조할 경로 없음.
+  - 대본 파일 업로드: Vercel 서버리스 함수 요청 크기 제한(4.5MB) 때문에 10MB 파일을 서버 경유로 올릴 수 없음. 그래서 **staff 브라우저 → 비공개 버킷 직접 업로드**로 결정. 크기(10MB)·MIME은 버킷 설정, 파일명(uuid.확장자)·권한은 Storage 정책이 서버 측에서 강제.
+  - 가입 트리거는 이메일이 `학번@ihbs.local` 형식이 아니면 가입을 거부(대시보드에서 다른 형식 이메일로 사용자를 만들면 오류가 남 → ADMIN_GUIDE에 안내).
+- lint: 통과 / build: 통과
+- 내가 확인할 것: 실제 Supabase SQL Editor에서 0001~0005 실행 후 RLS 테스트 실행

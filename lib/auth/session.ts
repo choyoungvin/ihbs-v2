@@ -1,0 +1,47 @@
+import "server-only";
+import { redirect } from "next/navigation";
+import { createServerSupabase } from "@/lib/supabase/server";
+import type { Profile } from "@/types/database";
+import { isActiveStaff, isSuperAdmin } from "./permissions";
+
+export type Viewer = { userId: string; profile: Profile | null };
+
+/** 서버에서 로그인 사용자 확인: getSession() 이 아니라 getUser() 로 토큰을 검증한다. */
+export async function getViewer(): Promise<Viewer | null> {
+  const supabase = await createServerSupabase();
+  if (!supabase) return null;
+  const { data, error } = await supabase.auth.getUser();
+  if (error || !data.user) return null;
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("auth_user_id", data.user.id)
+    .maybeSingle<Profile>();
+  return { userId: data.user.id, profile: profile ?? null };
+}
+
+/** 관리자 페이지용: 조건 불충족 시 적절한 화면으로 이동 */
+export async function requireStaffPage(): Promise<Profile> {
+  const viewer = await getViewer();
+  if (!viewer) redirect("/admin/login");
+  if (viewer.profile?.status === "pending") redirect("/admin/pending");
+  if (!isActiveStaff(viewer.profile)) redirect("/admin/login?error=blocked");
+  return viewer.profile as Profile;
+}
+
+export async function requireSuperAdminPage(): Promise<Profile> {
+  const profile = await requireStaffPage();
+  if (!isSuperAdmin(profile)) redirect("/admin");
+  return profile;
+}
+
+/** 서버 액션 / API 용: 리다이렉트 대신 null 반환 */
+export async function getActiveStaff(): Promise<Profile | null> {
+  const viewer = await getViewer();
+  return isActiveStaff(viewer?.profile) ? (viewer!.profile as Profile) : null;
+}
+
+export async function getActiveSuperAdmin(): Promise<Profile | null> {
+  const viewer = await getViewer();
+  return isSuperAdmin(viewer?.profile) ? (viewer!.profile as Profile) : null;
+}

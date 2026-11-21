@@ -11,7 +11,7 @@ export function SiteFooter({ settings }: { settings: PublicSettings }) {
   const handle = instagram ? new URL(instagram).pathname.split("/").filter(Boolean)[0] : null;
   const year = getKstNow().date.slice(0, 4);
   return (
-    <footer className="mt-12 space-y-1 border-t border-line pt-6 text-caption text-muted">
+    <footer className="mt-14 space-y-1 border-t border-muted/30 pt-6 text-caption text-muted">
       <p className="font-semibold">인하공업전문대학 {settings.station_name || "교육방송국 IHBS"}</p>
       {settings.lunch_broadcast_time && <p>점심방송 {settings.lunch_broadcast_time}</p>}
       {(email || handle) && (

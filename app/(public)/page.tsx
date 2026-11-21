@@ -37,14 +37,12 @@ export default async function HomePage() {
     <div className="space-y-6">
       <AutoRefresh nextChangeDelayMs={nextChange ? nextChange - kst.epochMs : null} />
 
-      <header className="flex items-center justify-between">
-        <div>
-          <p className="flex items-center gap-2">
-            <Logo height={36} priority />
-            <span className="text-caption font-semibold text-muted">{formatKstDate(kst.date)}</span>
-          </p>
-          <h1 className="mt-2 text-title font-bold">{settings.welcome_message || "오늘도 IHBS와 함께해요!"}</h1>
+      <header>
+        <div className="flex items-center justify-between">
+          <Logo height={36} priority />
+          <span className="text-caption font-semibold text-muted">{formatKstDate(kst.date)}</span>
         </div>
+        <h1 className="mt-3 text-title font-bold">{settings.welcome_message || "오늘도 IHBS와 함께해요!"}</h1>
       </header>
 
       <OnAirBanner nowMs={kst.epochMs} onAir={onAir} next={next} hadToday={today.length > 0} todayDate={kst.date} />

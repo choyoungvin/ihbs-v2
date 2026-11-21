@@ -28,7 +28,7 @@ export default async function BroadcastPage() {
   return (
     <div>
       <AutoRefresh nextChangeDelayMs={nextChange ? nextChange - kst.epochMs : null} />
-      <PageHeader title="방송 편성표" description={`${formatKstDate(kst.date)} 기준 · 상태는 한국 시간으로 자동 계산돼요`} />
+      <PageHeader title="방송 편성표" description={formatKstDate(kst.date)} />
 
       <SectionTitle>오늘의 방송</SectionTitle>
       {today.length ? (

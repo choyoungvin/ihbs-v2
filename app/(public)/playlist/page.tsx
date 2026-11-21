@@ -23,7 +23,6 @@ export default async function PlaylistPage() {
         <div className="space-y-6">
           {groups.map((g) => {
             const isToday = g.date === today;
-            const hosts = [...new Set(g.items.map((i) => i.host).filter(Boolean))].join(", ");
             return (
               <section key={g.date} aria-label={`${formatKstDate(g.date)} 플레이리스트`}>
                 <div className="mb-2 flex items-center gap-2">
@@ -31,13 +30,7 @@ export default async function PlaylistPage() {
                   <h2 className="text-body font-bold">{formatKstDate(g.date)}</h2>
                 </div>
                 <Card className={`p-2 ${isToday ? "ring-2 ring-brand" : ""}`}>
-                  {(g.title || hosts) && (
-                    <p className="px-3 pt-2 text-caption text-muted">
-                      {g.title}
-                      {g.title && hosts && " · "}
-                      {hosts && `담당 ${hosts}`}
-                    </p>
-                  )}
+                  {g.title && <p className="px-3 pt-2 text-body font-bold text-brand">{g.title}</p>}
                   <ul>
                     {g.items.map((item, i) => (
                       <PlaylistSongItem key={item.id} item={item} index={i} />

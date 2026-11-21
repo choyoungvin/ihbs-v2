@@ -60,6 +60,10 @@ select student_id, name, role, status from public.profiles;
 
 ## 4. 아이콘(로고) 교체
 
+**가장 쉬운 방법:** 방송국 로고 원본을 `assets/logo-source.jpg`(흰 배경, 클수록 선명)로 덮어쓰고 `npm run logo`를 실행하면 화면 로고(`public/logo.png`), 앱 아이콘 4종, `app/favicon.ico`가 한 번에 다시 만들어집니다. 그다음 `public/sw.js`의 `CACHE_VERSION`을 한 단계 올리세요.
+
+직접 만든 파일로 바꾸려면 아래처럼 하세요.
+
 `public/icons/` 아래 PNG 4개를 **같은 파일 이름, 같은 크기**로 덮어쓰면 됩니다.
 
 | 파일 | 크기 | 용도 |

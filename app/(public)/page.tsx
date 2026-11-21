@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/common/Logo";
 import { BroadcastCard } from "@/components/cards/BroadcastCard";
 import { NoticeCard } from "@/components/cards/NoticeCard";
 import { OnAirBanner } from "@/components/cards/OnAirBanner";
@@ -39,7 +40,7 @@ export default async function HomePage() {
       <header className="flex items-center justify-between">
         <div>
           <p className="flex items-center gap-2">
-            <span className="rounded-md bg-brand px-2 py-1 text-caption font-black text-white">IHBS</span>
+            <Logo className="h-9 w-auto" priority />
             <span className="text-caption font-semibold text-muted">{formatKstDate(kst.date)}</span>
           </p>
           <h1 className="mt-2 text-title font-bold">{settings.welcome_message || "오늘도 IHBS와 함께해요!"}</h1>

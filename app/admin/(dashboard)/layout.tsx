@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Logo } from "@/components/common/Logo";
 import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { LogoutButton } from "@/components/admin/LogoutButton";
@@ -16,8 +17,9 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     <div className="min-h-dvh w-full px-5 pb-[calc(var(--safe-bottom)+32px)] pt-[calc(var(--safe-top)+16px)] lg:flex lg:gap-8 lg:px-8">
       <aside className="lg:sticky lg:top-6 lg:h-fit lg:w-48 lg:shrink-0">
         <div className="mb-4 flex items-center justify-between lg:block">
-          <Link href="/admin" className="text-body font-bold">
-            <span className="mr-1.5 rounded-md bg-brand px-2 py-1 text-white">IHBS</span>관리자
+          <Link href="/admin" className="inline-flex items-center gap-2 text-body font-bold">
+            <Logo className="h-8 w-auto" priority />
+            관리자
           </Link>
           <p className="text-caption text-muted lg:mt-3">
             {profile.name} · {ROLE_LABEL[profile.role]}

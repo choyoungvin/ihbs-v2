@@ -35,3 +35,14 @@ describe("passwordChangeSchema", () => {
     expect(issues({ currentPassword: "a", newPassword: "newpass34", newPasswordConfirm: "newpass35" })).toEqual(["newPasswordConfirm"]);
   });
 });
+
+describe("profileSchema", () => {
+  it("이름 필수·30자, 부서 선택·50자, 앞뒤 공백 제거", async () => {
+    const { profileSchema } = await import("@/lib/validation/auth");
+    expect(profileSchema.parse({ name: " 홍길동 ", department: " 아나운서부 " })).toEqual({ name: "홍길동", department: "아나운서부" });
+    expect(profileSchema.parse({ name: "홍길동" }).department).toBe("");
+    expect(profileSchema.safeParse({ name: "  ", department: "" }).success).toBe(false);
+    expect(profileSchema.safeParse({ name: "가".repeat(31), department: "" }).success).toBe(false);
+    expect(profileSchema.safeParse({ name: "홍길동", department: "가".repeat(51) }).success).toBe(false);
+  });
+});

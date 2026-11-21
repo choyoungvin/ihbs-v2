@@ -21,11 +21,17 @@ export function weakPasswordReason(password: string, studentId: string): string 
   return null;
 }
 
+const nameField = z.string().trim().min(1, "이름을 입력해 주세요.").max(30, "이름은 30자 이하로 입력해 주세요.");
+const departmentField = z.string().trim().max(50, "부서는 50자 이하로 입력해 주세요.").optional().default("");
+
+/** 내 계정: 이름·부서 수정 (가입과 같은 규칙) */
+export const profileSchema = z.object({ name: nameField, department: departmentField });
+
 export const signupSchema = z
   .object({
     studentId: studentIdSchema,
-    name: z.string().trim().min(1, "이름을 입력해 주세요.").max(30, "이름은 30자 이하로 입력해 주세요."),
-    department: z.string().trim().max(50, "부서는 50자 이하로 입력해 주세요.").optional().default(""),
+    name: nameField,
+    department: departmentField,
     password: z.string(),
     passwordConfirm: z.string(),
     agree: z.literal("on", { error: "개인정보 수집·이용에 동의해 주세요." }),

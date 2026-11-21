@@ -27,6 +27,7 @@ const ACTION_LABEL: Record<string, string> = {
   "member.role": "권한 변경",
   "member.delete": "삭제",
   "member.password_reset": "비밀번호 초기화",
+  "member.profile": "이름·부서 수정",
 };
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" }) : "-");
 

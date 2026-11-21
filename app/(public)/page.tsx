@@ -40,7 +40,7 @@ export default async function HomePage() {
       <header className="flex items-center justify-between">
         <div>
           <p className="flex items-center gap-2">
-            <Logo className="h-9 w-auto" priority />
+            <Logo height={36} priority />
             <span className="text-caption font-semibold text-muted">{formatKstDate(kst.date)}</span>
           </p>
           <h1 className="mt-2 text-title font-bold">{settings.welcome_message || "오늘도 IHBS와 함께해요!"}</h1>

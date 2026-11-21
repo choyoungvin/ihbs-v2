@@ -18,7 +18,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <aside className="lg:sticky lg:top-6 lg:h-fit lg:w-48 lg:shrink-0">
         <div className="mb-4 flex items-center justify-between lg:block">
           <Link href="/admin" className="inline-flex items-center gap-2 text-body font-bold">
-            <Logo className="h-8 w-auto" priority />
+            <Logo height={32} priority />
             관리자
           </Link>
           <p className="text-caption text-muted lg:mt-3">

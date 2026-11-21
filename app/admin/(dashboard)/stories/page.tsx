@@ -28,9 +28,9 @@ export default async function AdminStoriesPage({ searchParams }: PageProps<"/adm
         columns={[
           { header: "접수", cell: (s) => fmt(s.created_at) },
           { header: "유형", cell: (s) => STORY_CATEGORY_LABEL[s.category], hideOnCard: true },
-          { header: "보낸 사람", cell: (s) => (s.is_anonymous ? "익명" : s.nickname ?? "-"), hideOnCard: true },
-          { header: "내용", cell: (s) => <LongText text={s.content} />, className: "max-w-md" },
-          { header: "연락처", cell: (s) => (s.contact_allowed && s.contact_info ? s.contact_info : "-") },
+          { header: "보낸 사람", wrap: true, cell: (s) => (s.is_anonymous ? "익명" : s.nickname ?? "-"), hideOnCard: true },
+          { header: "내용", wrap: true, cell: (s) => <LongText text={s.content} />, className: "max-w-md" },
+          { header: "연락처", wrap: true, cell: (s) => (s.contact_allowed && s.contact_info ? s.contact_info : "-") },
           { header: "상태", cell: (s) => <span className="font-semibold">{STORY_STATUS_LABEL[s.status]}</span> },
         ]}
         actions={(s) => <SubmissionControls id={s.id} status={s.status} labels={STORY_STATUS_LABEL} updateAction={updateStoryStatus} deleteAction={deleteStory} />}

@@ -29,7 +29,7 @@ export default async function AdminSongRequestsPage({ searchParams }: PageProps<
         columns={[
           { header: "접수", cell: (s) => fmt(s.created_at) },
           {
-            header: "곡",
+            header: "곡", wrap: true,
             hideOnCard: true,
             cell: (s) => (
               <a href={youtubeSearchUrl(s.artist, s.song_title)} target="_blank" rel="noopener noreferrer" className="font-semibold hover:underline">
@@ -37,9 +37,9 @@ export default async function AdminSongRequestsPage({ searchParams }: PageProps<
               </a>
             ),
           },
-          { header: "보낸 사람", cell: (s) => (s.is_anonymous ? "익명" : s.nickname ?? "-") },
-          { header: "메시지", cell: (s) => <LongText text={s.message} />, className: "max-w-sm" },
-          { header: "연락처", cell: (s) => (s.contact_allowed && s.contact_info ? s.contact_info : "-") },
+          { header: "보낸 사람", wrap: true, cell: (s) => (s.is_anonymous ? "익명" : s.nickname ?? "-") },
+          { header: "메시지", wrap: true, cell: (s) => <LongText text={s.message} />, className: "max-w-sm" },
+          { header: "연락처", wrap: true, cell: (s) => (s.contact_allowed && s.contact_info ? s.contact_info : "-") },
           { header: "상태", cell: (s) => <span className="font-semibold">{SONG_STATUS_LABEL[s.status]}</span> },
         ]}
         actions={(s) => <SubmissionControls id={s.id} status={s.status} labels={SONG_STATUS_LABEL} updateAction={updateSongStatus} deleteAction={deleteSong} />}

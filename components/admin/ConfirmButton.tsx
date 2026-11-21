@@ -8,7 +8,7 @@ export function ConfirmButton({
   message,
   children,
   variant = "secondary",
-  className = "min-h-10 px-3 text-caption",
+  className = "",
   name,
   value,
 }: {
@@ -26,7 +26,7 @@ export function ConfirmButton({
       name={name}
       value={value}
       disabled={pending}
-      className={buttonClass(variant, className)}
+      className={buttonClass(variant, className, "sm")}
       onClick={(e) => {
         if (!window.confirm(message)) e.preventDefault();
       }}

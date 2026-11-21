@@ -13,7 +13,7 @@ export function PromoteButton({ id, studentId, name, action }: { id: string; stu
       <input type="hidden" name="confirm" ref={confirmRef} />
       <button
         type="submit"
-        className={buttonClass("secondary", "min-h-10 px-3 text-caption")}
+        className={buttonClass("secondary", "", "sm")}
         onClick={(e) => {
           const typed = window.prompt(`${name}님에게 최고관리자 권한(방송국원 계정 관리 포함)을 부여합니다.\n확인을 위해 학번(${studentId})을 입력해 주세요.`);
           if (typed === null || typed.trim() !== studentId) {

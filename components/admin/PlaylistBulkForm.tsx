@@ -31,7 +31,7 @@ export function PlaylistBulkForm({ today }: { today: string }) {
       </div>
       <div className="sm:col-span-2">
         <SubmitButton pending={pending} pendingText="저장 중…">
-          목록 한 번에 추가
+          플레이리스트 등록
         </SubmitButton>
       </div>
     </form>

@@ -36,7 +36,7 @@ export default async function SchedulesPage({ searchParams }: PageProps<"/admin/
         empty="등록된 방송이 없어요. 오른쪽 위 '방송 추가'로 시작하세요."
         cardTitle={(b) => b.title}
         columns={[
-          { header: "제목", cell: (b) => <span className="font-semibold">{b.title}</span>, hideOnCard: true },
+          { header: "제목", wrap: true, cell: (b) => <span className="font-semibold">{b.title}</span>, hideOnCard: true },
           { header: "편성", cell: (b) => (b.schedule_type === "weekly" ? `매주 ${weekdayLabel(b.day_of_week ?? 0)}요일` : formatKstDate(b.broadcast_date!)) },
           { header: "시간", cell: (b) => `${formatTime(b.broadcast_time)} ~ ${formatTime(b.end_time)}` },
           { header: "진행", cell: (b) => [b.host, b.corner_name].filter(Boolean).join(" · ") || "-" },
@@ -48,7 +48,7 @@ export default async function SchedulesPage({ searchParams }: PageProps<"/admin/
         ]}
         actions={(b) => (
           <>
-            <LinkButton href={`/admin/schedules?edit=${b.id}`} variant="secondary" className="min-h-10 px-3 text-caption">
+            <LinkButton href={`/admin/schedules?edit=${b.id}`} variant="secondary" size="sm">
               수정
             </LinkButton>
             <form action={deleteBroadcast}>

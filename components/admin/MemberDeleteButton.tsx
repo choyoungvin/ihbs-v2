@@ -19,7 +19,7 @@ export function MemberDeleteButton({ id, studentId, name, tab }: { id: string; s
     else window.alert(json?.error ?? "삭제하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
   return (
-    <button type="button" onClick={onClick} disabled={busy} className={buttonClass("danger", "min-h-10 px-3 text-caption")}>
+    <button type="button" onClick={onClick} disabled={busy} className={buttonClass("danger", "", "sm")}>
       {busy ? "삭제 중…" : "삭제"}
     </button>
   );

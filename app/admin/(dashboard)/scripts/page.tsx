@@ -46,11 +46,11 @@ export default async function AdminScriptsPage({ searchParams }: PageProps<"/adm
         empty="등록된 대본이 없어요."
         cardTitle={(s) => s.title}
         columns={[
-          { header: "제목", cell: (s) => <span className="font-semibold">{s.title}</span>, hideOnCard: true },
-          { header: "방송", cell: (s) => (s.broadcast_id ? byId.get(s.broadcast_id)?.title ?? "-" : "-") },
+          { header: "제목", wrap: true, cell: (s) => <span className="font-semibold">{s.title}</span>, hideOnCard: true },
+          { header: "방송", wrap: true, cell: (s) => (s.broadcast_id ? byId.get(s.broadcast_id)?.title ?? "-" : "-") },
           { header: "날짜", cell: (s) => (s.broadcast_date ? formatKstDate(s.broadcast_date) : "-") },
           {
-            header: "파일",
+            header: "파일", wrap: true,
             cell: (s) =>
               s.file_path ? (
                 <a href={`/api/admin/scripts/${s.id}/file`} target="_blank" rel="noopener noreferrer" className="text-brand underline">
@@ -70,7 +70,7 @@ export default async function AdminScriptsPage({ searchParams }: PageProps<"/adm
         ]}
         actions={(s) => (
           <>
-            <LinkButton href={`/admin/scripts?edit=${s.id}`} variant="secondary" className="min-h-10 px-3 text-caption">
+            <LinkButton href={`/admin/scripts?edit=${s.id}`} variant="secondary" size="sm">
               수정
             </LinkButton>
             <form action={deleteScript}>

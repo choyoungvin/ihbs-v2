@@ -72,6 +72,9 @@ body {
   color: var(--text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  /* 한글은 단어(어절) 단위로 줄바꿈, 띄어쓰기 없는 긴 문자열만 중간에서 끊음 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 :focus-visible {

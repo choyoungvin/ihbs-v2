@@ -28,7 +28,7 @@ export default async function AdminNoticesPage({ searchParams }: PageProps<"/adm
         empty="등록된 공지가 없어요."
         cardTitle={(n) => n.title}
         columns={[
-          { header: "제목", cell: (n) => <span className="font-semibold">{n.title}</span>, hideOnCard: true },
+          { header: "제목", wrap: true, cell: (n) => <span className="font-semibold">{n.title}</span>, hideOnCard: true },
           { header: "카테고리", cell: (n) => n.category ?? "-" },
           { header: "작성자", cell: (n) => n.author ?? "-" },
           { header: "공개", cell: (n) => (n.is_public ? <span className="text-success">공개</span> : <span className="text-muted">비공개</span>) },
@@ -36,7 +36,7 @@ export default async function AdminNoticesPage({ searchParams }: PageProps<"/adm
         ]}
         actions={(n) => (
           <>
-            <LinkButton href={`/admin/notices?edit=${n.id}`} variant="secondary" className="min-h-10 px-3 text-caption">
+            <LinkButton href={`/admin/notices?edit=${n.id}`} variant="secondary" size="sm">
               수정
             </LinkButton>
             <form action={deleteNotice}>

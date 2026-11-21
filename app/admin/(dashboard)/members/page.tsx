@@ -106,7 +106,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
         columns={[
           { header: "학번", cell: (m) => m.student_id, hideOnCard: true },
           { header: "이름", cell: (m) => <span className="font-semibold">{m.name}</span>, hideOnCard: true },
-          { header: "부서", cell: (m) => m.department ?? "-" },
+          { header: "부서", wrap: true, cell: (m) => m.department ?? "-" },
           { header: "권한", cell: (m) => ROLE_LABEL[m.role] },
           { header: "신청일", cell: (m) => fmt(m.created_at) },
           { header: "승인일", cell: (m) => fmt(m.approved_at) },

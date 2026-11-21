@@ -135,6 +135,9 @@ export function RequestForm({ initialType }: { initialType: SubmissionType }) {
           <li>이용 목적: 사연·신청곡 확인, 방송 소개, 필요 시 연락</li>
           <li>보관 기간: 접수일로부터 6개월 후 삭제</li>
         </ul>
+        <a href="/privacy" target="_blank" rel="noopener" className="mt-2 inline-block font-semibold text-brand underline-offset-2 hover:underline">
+          개인정보 처리방침 보기
+        </a>
       </div>
       <CheckboxField name="privacyAgreed" label="개인정보 수집·이용에 동의합니다 (필수)" required error={fe.privacyAgreed} />
 

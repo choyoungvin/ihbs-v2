@@ -32,6 +32,9 @@ export function SignupForm() {
       <div className="rounded-control bg-background p-4 text-caption text-muted">
         <p className="font-semibold text-text">개인정보 수집·이용 안내</p>
         <p className="mt-1">수집 항목: 학번, 이름, 부서 · 목적: 방송국원 계정 관리 · 보관: 탈퇴 또는 계정 삭제 시까지</p>
+        <a href="/privacy" target="_blank" rel="noopener" className="mt-2 inline-block font-semibold text-brand underline-offset-2 hover:underline">
+          개인정보 처리방침 보기
+        </a>
       </div>
       <CheckboxField name="agree" label="개인정보 수집·이용에 동의합니다 (필수)" required error={fe.agree} />
       <Honeypot />

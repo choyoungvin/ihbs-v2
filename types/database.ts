@@ -139,7 +139,6 @@ export interface AuditLog {
 /** 앱이 읽는 설정 키 */
 export type SettingKey =
   | "station_name"
-  | "station_description"
   | "welcome_message"
   | "lunch_broadcast_time"
   | "instagram_url"

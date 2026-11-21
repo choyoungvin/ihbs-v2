@@ -5,7 +5,6 @@ import { formToObject, settingsSchema, zodFieldErrors } from "@/lib/validation/a
 
 const DESCRIPTIONS: Record<string, string> = {
   station_name: "방송국 이름",
-  station_description: "방송국 소개",
   welcome_message: "홈 화면 환영 문구",
   lunch_broadcast_time: "점심방송 기본 시간 (안내용)",
   instagram_url: "방송국 인스타그램 주소 (건의함 버튼 연결)",

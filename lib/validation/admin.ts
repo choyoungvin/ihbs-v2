@@ -132,7 +132,6 @@ export const noticeSchema = z.object({
 export const settingsSchema = z
   .object({
     station_name: req(50, "방송국 이름"),
-    station_description: opt(1000, "방송국 소개"),
     welcome_message: opt(100, "환영 문구"),
     lunch_broadcast_time: opt(50, "점심방송 기본 시간"),
     instagram_url: z.string().trim().max(300).optional().transform((v) => v || null),

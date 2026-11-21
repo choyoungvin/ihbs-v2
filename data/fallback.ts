@@ -8,7 +8,6 @@ const T = "2026-01-01T00:00:00Z";
 
 export const fallbackSettings: PublicSettings = {
   station_name: "IHBS 교육방송국",
-  station_description: "인하공업전문대학 교육방송국 IHBS는 점심시간 교내 방송을 만드는 학생 방송국입니다.",
   welcome_message: "오늘도 IHBS와 함께해요!",
   lunch_broadcast_time: "12:40 ~ 13:00",
   instagram_url: "",

@@ -13,8 +13,8 @@ export const dynamic = "force-dynamic";
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const profile = await requireStaffPage();
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-6xl px-5 pb-[calc(var(--safe-bottom)+32px)] pt-[calc(var(--safe-top)+16px)] lg:flex lg:gap-8">
-      <aside className="lg:sticky lg:top-6 lg:h-fit lg:w-52 lg:shrink-0">
+    <div className="min-h-dvh w-full px-5 pb-[calc(var(--safe-bottom)+32px)] pt-[calc(var(--safe-top)+16px)] lg:flex lg:gap-8 lg:px-8">
+      <aside className="lg:sticky lg:top-6 lg:h-fit lg:w-48 lg:shrink-0">
         <div className="mb-4 flex items-center justify-between lg:block">
           <Link href="/admin" className="text-body font-bold">
             <span className="mr-1.5 rounded-md bg-brand px-2 py-1 text-white">IHBS</span>관리자

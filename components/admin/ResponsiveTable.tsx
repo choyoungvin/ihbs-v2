@@ -21,7 +21,7 @@ export function ResponsiveTable<T extends { id: string }>({
   if (rows.length === 0) return <EmptyState title={empty} />;
   return (
     <>
-      <div className="hidden overflow-hidden rounded-card bg-surface shadow-card lg:block">
+      <div className="hidden overflow-x-auto rounded-card bg-surface shadow-card lg:block">
         <table className="w-full text-left text-caption">
           <thead className="border-b border-line bg-background text-muted">
             <tr>

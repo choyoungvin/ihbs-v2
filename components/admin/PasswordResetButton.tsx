@@ -10,7 +10,7 @@ export function PasswordResetButton({ id, name, action }: { id: string; name: st
   const [state, dispatch] = useActionState(action, undefined);
   if (state?.tempPassword)
     return (
-      <div role="status" className="w-full rounded-control bg-brand-soft p-3 text-caption">
+      <div role="status" className="w-72 whitespace-normal rounded-control bg-brand-soft p-3 text-caption">
         <p>
           임시 비밀번호: <code className="select-all rounded bg-surface px-1.5 py-0.5 font-mono text-body font-bold">{state.tempPassword}</code>
         </p>

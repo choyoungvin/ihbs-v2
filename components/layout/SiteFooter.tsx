@@ -38,7 +38,7 @@ export function SiteFooter({ settings }: { settings: PublicSettings }) {
           개인정보 처리방침
         </a>
       </p>
-      <p>© {year} IHBS</p>
+      <p>© {year} 인하공업전문대학 교육방송국 IHBS</p>
     </footer>
   );
 }

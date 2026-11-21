@@ -59,8 +59,16 @@ writeFileSync(join(out, "icon-512.png"), await icon(512, 0.8));
 writeFileSync(join(out, "icon-maskable-512.png"), await icon(512, 0.62)); // 원형으로 잘려도 안전 영역(지름 80%) 안
 writeFileSync(join(out, "apple-touch-icon.png"), await icon(180, 0.8));
 
+// 브라우저 탭 아이콘은 자동으로 둥글게 처리되지 않으니 모서리를 직접 깎는다 (홈 화면 아이콘은 OS 가 깎으므로 네모 유지)
+async function rounded(size, ratio) {
+  const r = Math.round(size * 0.22);
+  const mask = Buffer.from(`<svg width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${r}" ry="${r}"/></svg>`);
+  return sharp(await icon(size, ratio)).composite([{ input: mask, blend: "dest-in" }]).png().toBuffer();
+}
+writeFileSync(join(out, "favicon.png"), await rounded(96, 0.88));
+
 // favicon.ico: 48px PNG 를 그대로 담은 ICO
-const fav = await icon(48, 0.92);
+const fav = await rounded(48, 0.92);
 const ico = Buffer.alloc(22);
 ico.writeUInt16LE(0, 0); ico.writeUInt16LE(1, 2); ico.writeUInt16LE(1, 4);
 ico[6] = 48; ico[7] = 48;

@@ -10,10 +10,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "IHBS", statusBarStyle: "default" },
   formatDetection: { telephone: false },
   icons: {
-    icon: [
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
+    // 탭 아이콘: 모서리를 둥글게 깎은 이미지 (홈 화면 아이콘은 manifest 의 네모 아이콘)
+    icon: [{ url: "/icons/favicon.png", sizes: "96x96", type: "image/png" }],
     apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
   },
 };

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { FormCard } from "@/components/admin/FormCard";
+import { Pagination } from "@/components/admin/Pagination";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
+import { parsePage } from "@/lib/admin/pagination";
 import { ScriptForm } from "@/components/admin/ScriptForm";
 import { LinkButton } from "@/components/common/Button";
 import { isScriptVisible, occurrenceOn, statusAt } from "@/lib/broadcast/resolveStatus";
@@ -24,8 +26,8 @@ function visibility(s: Script, b: Broadcast | undefined, now: Date): { text: str
 }
 
 export default async function AdminScriptsPage({ searchParams }: PageProps<"/admin/scripts">) {
-  const { edit, new: isNew, msg } = await searchParams;
-  const [scripts, broadcasts, editing] = await Promise.all([listScripts(), listBroadcasts(), typeof edit === "string" ? getScript(edit) : null]);
+  const { edit, new: isNew, msg, page } = await searchParams;
+  const [scripts, broadcasts, editing] = await Promise.all([listScripts(parsePage(page)), listBroadcasts(), typeof edit === "string" ? getScript(edit) : null]);
   const byId = new Map(broadcasts.map((b) => [b.id, b]));
   const now = new Date();
   const options = broadcasts.map((b) => ({
@@ -42,7 +44,7 @@ export default async function AdminScriptsPage({ searchParams }: PageProps<"/adm
         </FormCard>
       )}
       <ResponsiveTable
-        rows={scripts}
+        rows={scripts.rows}
         empty="등록된 대본이 없어요."
         cardTitle={(s) => s.title}
         columns={[
@@ -82,6 +84,7 @@ export default async function AdminScriptsPage({ searchParams }: PageProps<"/adm
           </>
         )}
       />
+      <Pagination base="/admin/scripts" page={scripts.page} totalPages={scripts.totalPages} />
     </div>
   );
 }

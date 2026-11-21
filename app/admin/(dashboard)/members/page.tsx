@@ -5,7 +5,9 @@ import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { MemberDeleteButton } from "@/components/admin/MemberDeleteButton";
 import { PasswordResetButton } from "@/components/admin/PasswordResetButton";
 import { PromoteButton } from "@/components/admin/PromoteButton";
+import { Pagination } from "@/components/admin/Pagination";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
+import { parsePage } from "@/lib/admin/pagination";
 import { SectionTitle } from "@/components/common/PageHeader";
 import { ROLE_LABEL, STATUS_LABEL } from "@/lib/auth/permissions";
 import { requireSuperAdminPage } from "@/lib/auth/session";
@@ -42,9 +44,9 @@ function StatusButton({ id, status, label, message, variant = "secondary" }: { i
 
 export default async function MembersPage({ searchParams }: PageProps<"/admin/members">) {
   const me = await requireSuperAdminPage();
-  const { tab: rawTab, msg } = await searchParams;
+  const { tab: rawTab, msg, page } = await searchParams;
   const tab: AccountStatus = TABS.includes(rawTab as AccountStatus) ? (rawTab as AccountStatus) : "pending";
-  const [members, logs] = await Promise.all([listMembers(tab), listAuditLogs()]);
+  const [members, logs] = await Promise.all([listMembers(tab, parsePage(page)), listAuditLogs()]);
 
   const actions = (m: Profile) => {
     const self = m.id === me.id;
@@ -100,7 +102,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
         </ul>
       </nav>
       <ResponsiveTable
-        rows={members}
+        rows={members.rows}
         empty={`${STATUS_LABEL[tab]} 계정이 없어요.`}
         cardTitle={(m) => `${m.name} (${m.student_id})`}
         columns={[
@@ -113,6 +115,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
         ]}
         actions={actions}
       />
+      <Pagination base="/admin/members" params={{ tab }} page={members.page} totalPages={members.totalPages} />
 
       <SectionTitle>최근 감사 로그</SectionTitle>
       {logs.length ? (

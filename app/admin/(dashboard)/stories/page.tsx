@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { LongText } from "@/components/admin/LongText";
+import { Pagination } from "@/components/admin/Pagination";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
+import { parsePage } from "@/lib/admin/pagination";
 import { StatusFilter } from "@/components/admin/StatusFilter";
 import { SubmissionControls } from "@/components/admin/SubmissionControls";
 import { STORY_CATEGORY_LABEL, STORY_STATUS_LABEL } from "@/lib/admin/submissionLabels";
@@ -14,15 +16,15 @@ export const metadata: Metadata = { title: "사연" };
 const fmt = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default async function AdminStoriesPage({ searchParams }: PageProps<"/admin/stories">) {
-  const { status, msg } = await searchParams;
+  const { status, msg, page } = await searchParams;
   const filter = typeof status === "string" && (STORY_STATUSES as readonly string[]).includes(status) ? status : undefined;
-  const stories = await listStories(filter);
+  const stories = await listStories(filter, parsePage(page));
   return (
     <div>
       <AdminHeader title="사연" description="연락처 등 개인정보가 포함되어 있어요. 방송에 소개할 때 주의해 주세요. 내용은 수정할 수 없어요." msg={msg} />
       <StatusFilter base="/admin/stories" current={filter} labels={STORY_STATUS_LABEL} />
       <ResponsiveTable
-        rows={stories}
+        rows={stories.rows}
         empty="접수된 사연이 없어요."
         cardTitle={(s) => `${STORY_CATEGORY_LABEL[s.category]} · ${s.is_anonymous ? "익명" : s.nickname ?? "-"}`}
         columns={[
@@ -35,6 +37,7 @@ export default async function AdminStoriesPage({ searchParams }: PageProps<"/adm
         ]}
         actions={(s) => <SubmissionControls id={s.id} status={s.status} labels={STORY_STATUS_LABEL} updateAction={updateStoryStatus} deleteAction={deleteStory} />}
       />
+      <Pagination base="/admin/stories" params={{ status: filter }} page={stories.page} totalPages={stories.totalPages} />
     </div>
   );
 }

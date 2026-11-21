@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { LongText } from "@/components/admin/LongText";
+import { Pagination } from "@/components/admin/Pagination";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
+import { parsePage } from "@/lib/admin/pagination";
 import { StatusFilter } from "@/components/admin/StatusFilter";
 import { SubmissionControls } from "@/components/admin/SubmissionControls";
 import { SONG_STATUS_LABEL } from "@/lib/admin/submissionLabels";
@@ -15,15 +17,15 @@ export const metadata: Metadata = { title: "신청곡" };
 const fmt = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default async function AdminSongRequestsPage({ searchParams }: PageProps<"/admin/song-requests">) {
-  const { status, msg } = await searchParams;
+  const { status, msg, page } = await searchParams;
   const filter = typeof status === "string" && (SONG_STATUSES as readonly string[]).includes(status) ? status : undefined;
-  const songs = await listSongRequests(filter);
+  const songs = await listSongRequests(filter, parsePage(page));
   return (
     <div>
       <AdminHeader title="신청곡" description="곡 제목을 누르면 유튜브 검색으로 확인할 수 있어요. 내용은 수정할 수 없어요." msg={msg} />
       <StatusFilter base="/admin/song-requests" current={filter} labels={SONG_STATUS_LABEL} />
       <ResponsiveTable
-        rows={songs}
+        rows={songs.rows}
         empty="접수된 신청곡이 없어요."
         cardTitle={(s) => `${s.song_title} - ${s.artist}`}
         columns={[
@@ -44,6 +46,7 @@ export default async function AdminSongRequestsPage({ searchParams }: PageProps<
         ]}
         actions={(s) => <SubmissionControls id={s.id} status={s.status} labels={SONG_STATUS_LABEL} updateAction={updateSongStatus} deleteAction={deleteSong} />}
       />
+      <Pagination base="/admin/song-requests" params={{ status: filter }} page={songs.page} totalPages={songs.totalPages} />
     </div>
   );
 }

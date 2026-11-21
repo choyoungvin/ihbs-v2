@@ -3,7 +3,9 @@ import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { FormCard } from "@/components/admin/FormCard";
 import { NoticeForm } from "@/components/admin/NoticeForm";
+import { Pagination } from "@/components/admin/Pagination";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
+import { parsePage } from "@/lib/admin/pagination";
 import { LinkButton } from "@/components/common/Button";
 import { requireStaffPage } from "@/lib/auth/session";
 import { getNotice, listNotices } from "@/lib/supabase/adminQueries";
@@ -12,8 +14,8 @@ import { deleteNotice } from "./actions";
 export const metadata: Metadata = { title: "공지" };
 
 export default async function AdminNoticesPage({ searchParams }: PageProps<"/admin/notices">) {
-  const { edit, new: isNew, msg } = await searchParams;
-  const [profile, notices, editing] = await Promise.all([requireStaffPage(), listNotices(), typeof edit === "string" ? getNotice(edit) : null]);
+  const { edit, new: isNew, msg, page } = await searchParams;
+  const [profile, notices, editing] = await Promise.all([requireStaffPage(), listNotices(parsePage(page)), typeof edit === "string" ? getNotice(edit) : null]);
 
   return (
     <div>
@@ -24,7 +26,7 @@ export default async function AdminNoticesPage({ searchParams }: PageProps<"/adm
         </FormCard>
       )}
       <ResponsiveTable
-        rows={notices}
+        rows={notices.rows}
         empty="등록된 공지가 없어요."
         cardTitle={(n) => n.title}
         columns={[
@@ -48,6 +50,7 @@ export default async function AdminNoticesPage({ searchParams }: PageProps<"/adm
           </>
         )}
       />
+      <Pagination base="/admin/notices" page={notices.page} totalPages={notices.totalPages} />
     </div>
   );
 }

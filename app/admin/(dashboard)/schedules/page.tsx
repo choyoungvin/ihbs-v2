@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { FormCard } from "@/components/admin/FormCard";
+import { Pagination } from "@/components/admin/Pagination";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
+import { pageOf, parsePage } from "@/lib/admin/pagination";
 import { ScheduleForm } from "@/components/admin/ScheduleForm";
 import { LinkButton } from "@/components/common/Button";
 import { StatusBadge } from "@/components/common/StatusBadge";
@@ -14,9 +16,10 @@ import { deleteBroadcast } from "./actions";
 export const metadata: Metadata = { title: "방송 스케줄" };
 
 export default async function SchedulesPage({ searchParams }: PageProps<"/admin/schedules">) {
-  const { edit, new: isNew, msg } = await searchParams;
-  const [broadcasts, editing] = await Promise.all([listBroadcasts(), typeof edit === "string" ? getBroadcast(edit) : null]);
-  const todayStatus = new Map(getTodayBroadcasts(broadcasts, new Date()).map((o) => [o.broadcast.id, o.status]));
+  const { edit, new: isNew, msg, page } = await searchParams;
+  const [all, editing] = await Promise.all([listBroadcasts(), typeof edit === "string" ? getBroadcast(edit) : null]);
+  const broadcasts = pageOf(all, parsePage(page));
+  const todayStatus = new Map(getTodayBroadcasts(all, new Date()).map((o) => [o.broadcast.id, o.status]));
 
   return (
     <div>
@@ -32,7 +35,7 @@ export default async function SchedulesPage({ searchParams }: PageProps<"/admin/
         </FormCard>
       )}
       <ResponsiveTable
-        rows={broadcasts}
+        rows={broadcasts.rows}
         empty="등록된 방송이 없어요. 오른쪽 위 '방송 추가'로 시작하세요."
         cardTitle={(b) => b.title}
         columns={[
@@ -60,6 +63,7 @@ export default async function SchedulesPage({ searchParams }: PageProps<"/admin/
           </>
         )}
       />
+      <Pagination base="/admin/schedules" page={broadcasts.page} totalPages={broadcasts.totalPages} />
     </div>
   );
 }

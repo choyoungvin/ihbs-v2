@@ -1,6 +1,7 @@
 import "server-only";
 import { fallbackBroadcasts, fallbackNotices, fallbackPlaylists, fallbackSettings } from "@/data/fallback";
 import type { AccountStatus, AppSetting, AuditLog, Broadcast, Notice, PlaylistItem, Profile, Script, SongRequest, Story } from "@/types/database";
+import { countPages, pageOf, PAGE_SIZE, type Paged } from "@/lib/admin/pagination";
 import { isSupabaseConfigured } from "./env";
 import { createServerSupabase } from "./server";
 
@@ -16,6 +17,14 @@ function check<T>(res: { data: T | null; error: { code?: string } | null }, what
   return (res.data ?? []) as T;
 }
 
+const range = (page: number, size = PAGE_SIZE) => [(page - 1) * size, page * size - 1] as const;
+
+function checkPage<T>(res: { data: T[] | null; error: { code?: string } | null; count: number | null }, page: number, what: string): Paged<T> {
+  // 마지막 페이지 뒤를 요청하면 PostgREST 가 PGRST103 을 돌려준다 → 빈 페이지
+  if (res.error?.code === "PGRST103") return { rows: [], page, totalPages: countPages(res.count ?? 0) };
+  return { rows: check(res, what), page, totalPages: countPages(res.count ?? 0) };
+}
+
 export async function listBroadcasts(): Promise<Broadcast[]> {
   if (!isSupabaseConfigured()) return fallbackBroadcasts;
   return check(await (await db()).from("broadcasts").select("*").order("schedule_type", { ascending: false }).order("day_of_week").order("broadcast_date", { ascending: false }).order("broadcast_time"), "broadcasts");
@@ -27,9 +36,10 @@ export async function getBroadcast(id: string): Promise<Broadcast | null> {
   return data;
 }
 
-export async function listScripts(): Promise<Script[]> {
-  if (!isSupabaseConfigured()) return [];
-  return check(await (await db()).from("scripts").select("*").order("broadcast_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).limit(300), "scripts");
+export async function listScripts(page: number): Promise<Paged<Script>> {
+  if (!isSupabaseConfigured()) return pageOf([], page);
+  const res = await (await db()).from("scripts").select("*", { count: "exact" }).order("broadcast_date", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).range(...range(page));
+  return checkPage(res, page, "scripts");
 }
 
 export async function getScript(id: string): Promise<Script | null> {
@@ -38,9 +48,36 @@ export async function getScript(id: string): Promise<Script | null> {
   return data;
 }
 
-export async function listPlaylists(): Promise<PlaylistItem[]> {
-  if (!isSupabaseConfigured()) return fallbackPlaylists;
-  return check(await (await db()).from("playlists").select("*").order("broadcast_date", { ascending: false }).order("display_order").limit(500), "playlists");
+export const PLAYLIST_DAYS_PER_PAGE = 5;
+export type PlaylistDay = { date: string; items: PlaylistItem[] };
+
+/** 플레이리스트를 날짜별로 묶어 최신 날짜부터 한 페이지에 5일씩 */
+export async function listPlaylistDays(page: number): Promise<Paged<PlaylistDay>> {
+  const size = PLAYLIST_DAYS_PER_PAGE;
+  let dates: string[];
+  let items: PlaylistItem[];
+  if (!isSupabaseConfigured()) {
+    dates = [...new Set(fallbackPlaylists.map((p) => p.broadcast_date))].sort().reverse();
+    items = fallbackPlaylists;
+  } else {
+    const s = await db();
+    const all: string[] = [];
+    // PostgREST 는 한 번에 최대 1000행 → 날짜만 1000행씩 끝까지 읽는다
+    for (let from = 0; ; from += 1000) {
+      const rows = check(await s.from("playlists").select("broadcast_date").order("broadcast_date", { ascending: false }).range(from, from + 999), "playlist_dates") as { broadcast_date: string }[];
+      for (const r of rows) all.push(r.broadcast_date);
+      if (rows.length < 1000) break;
+    }
+    dates = [...new Set(all)];
+    const pageDates = dates.slice((page - 1) * size, page * size);
+    items = pageDates.length ? check(await s.from("playlists").select("*").in("broadcast_date", pageDates), "playlists") : [];
+  }
+  const pageDates = dates.slice((page - 1) * size, page * size);
+  return {
+    rows: pageDates.map((date) => ({ date, items: items.filter((i) => i.broadcast_date === date).sort((a, b) => a.display_order - b.display_order) })),
+    page,
+    totalPages: countPages(dates.length, size),
+  };
 }
 
 export async function getPlaylistItem(id: string): Promise<PlaylistItem | null> {
@@ -49,23 +86,23 @@ export async function getPlaylistItem(id: string): Promise<PlaylistItem | null> 
   return data;
 }
 
-export async function listStories(status?: string): Promise<Story[]> {
-  if (!isSupabaseConfigured()) return [];
-  let q = (await db()).from("stories").select("*").order("created_at", { ascending: false }).limit(300);
+export async function listStories(status: string | undefined, page: number): Promise<Paged<Story>> {
+  if (!isSupabaseConfigured()) return pageOf([], page);
+  let q = (await db()).from("stories").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(...range(page));
   if (status) q = q.eq("status", status);
-  return check(await q, "stories");
+  return checkPage(await q, page, "stories");
 }
 
-export async function listSongRequests(status?: string): Promise<SongRequest[]> {
-  if (!isSupabaseConfigured()) return [];
-  let q = (await db()).from("song_requests").select("*").order("created_at", { ascending: false }).limit(300);
+export async function listSongRequests(status: string | undefined, page: number): Promise<Paged<SongRequest>> {
+  if (!isSupabaseConfigured()) return pageOf([], page);
+  let q = (await db()).from("song_requests").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(...range(page));
   if (status) q = q.eq("status", status);
-  return check(await q, "song_requests");
+  return checkPage(await q, page, "song_requests");
 }
 
-export async function listNotices(): Promise<Notice[]> {
-  if (!isSupabaseConfigured()) return fallbackNotices;
-  return check(await (await db()).from("notices").select("*").order("created_at", { ascending: false }).limit(200), "notices");
+export async function listNotices(page: number): Promise<Paged<Notice>> {
+  if (!isSupabaseConfigured()) return pageOf(fallbackNotices, page);
+  return checkPage(await (await db()).from("notices").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(...range(page)), page, "notices");
 }
 
 export async function getNotice(id: string): Promise<Notice | null> {
@@ -79,9 +116,9 @@ export async function getAllSettings(): Promise<Pick<AppSetting, "key" | "value"
   return check(await (await db()).from("app_settings").select("key, value, is_public"), "settings");
 }
 
-export async function listMembers(status: AccountStatus): Promise<Profile[]> {
-  if (!isSupabaseConfigured()) return [];
-  return check(await (await db()).from("profiles").select("*").eq("status", status).order("created_at", { ascending: false }), "profiles");
+export async function listMembers(status: AccountStatus, page: number): Promise<Paged<Profile>> {
+  if (!isSupabaseConfigured()) return pageOf([], page);
+  return checkPage(await (await db()).from("profiles").select("*", { count: "exact" }).eq("status", status).order("created_at", { ascending: false }).range(...range(page)), page, "profiles");
 }
 
 export async function listAuditLogs(limit = 30): Promise<(AuditLog & { actor: { name: string; student_id: string } | null })[]> {

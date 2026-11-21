@@ -44,6 +44,8 @@ const noStore = [{ key: "Cache-Control", value: "no-store, max-age=0" }];
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // 개발 중 왼쪽 아래 "N" 표시 숨김 (컴파일·런타임 오류 창은 그대로 뜬다)
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {

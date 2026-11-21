@@ -25,7 +25,7 @@ export default async function PlaylistPage() {
             const isToday = g.date === today;
             return (
               <section key={g.date} aria-label={`${formatKstDate(g.date)} 플레이리스트`}>
-                <div className="mb-2 flex items-center gap-2">
+                <div className="mb-3 flex items-center gap-2">
                   {isToday && <span className="rounded-full bg-brand px-2 py-0.5 text-caption font-bold text-white">오늘</span>}
                   <h2 className="text-body font-bold">{formatKstDate(g.date)}</h2>
                 </div>

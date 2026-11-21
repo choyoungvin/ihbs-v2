@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { FormCard } from "@/components/admin/FormCard";
+import { PlaylistBulkForm } from "@/components/admin/PlaylistBulkForm";
 import { PlaylistForm } from "@/components/admin/PlaylistForm";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
 import { LinkButton } from "@/components/common/Button";
@@ -13,7 +14,7 @@ import { deletePlaylistItem } from "./actions";
 export const metadata: Metadata = { title: "플레이리스트" };
 
 export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/admin/playlists">) {
-  const { edit, new: isNew, msg } = await searchParams;
+  const { edit, new: isNew, bulk, msg } = await searchParams;
   const today = getKstDateString();
   const [items, editing] = await Promise.all([listPlaylists(), typeof edit === "string" ? getPlaylistItem(edit) : null]);
 
@@ -22,9 +23,21 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
       <AdminHeader
         title="플레이리스트"
         description="링크를 비워도 유튜브 검색 링크가 자동 생성돼요. 미래 날짜 목록은 그날 자정(한국 시간)부터 학생에게 보여요."
-        action={<LinkButton href="/admin/playlists?new=1">+ 곡 추가</LinkButton>}
+        action={
+          <div className="flex gap-2">
+            <LinkButton href="/admin/playlists?bulk=1">+ 하루 목록 추가</LinkButton>
+            <LinkButton href="/admin/playlists?new=1" variant="secondary">
+              + 한 곡 추가
+            </LinkButton>
+          </div>
+        }
         msg={msg}
       />
+      {bulk && !editing && (
+        <FormCard title="하루 목록 한 번에 추가" closeHref="/admin/playlists">
+          <PlaylistBulkForm today={today} />
+        </FormCard>
+      )}
       {(isNew || editing) && (
         <FormCard title={editing ? "곡 수정" : "곡 추가"} closeHref="/admin/playlists">
           <PlaylistForm key={editing?.id ?? "new"} item={editing} today={today} />

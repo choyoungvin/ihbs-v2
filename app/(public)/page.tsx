@@ -48,8 +48,6 @@ export default async function HomePage() {
 
       <OnAirBanner nowMs={kst.epochMs} onAir={onAir} next={next} hadToday={today.length > 0} todayDate={kst.date} />
 
-      <ShortcutGrid instagramUrl={safeInstagramUrl(settings.instagram_url)} />
-
       <section>
         <SectionTitle action={<Link href="/broadcast" className="text-caption font-semibold text-brand">편성표</Link>}>
           오늘의 방송
@@ -64,6 +62,21 @@ export default async function HomePage() {
           <EmptyState title="오늘은 방송이 없어요" description="편성표에서 다음 방송을 확인해 보세요." />
         )}
       </section>
+
+      <section>
+        <SectionTitle>공지 & 안내</SectionTitle>
+        {notices.length ? (
+          <div className="space-y-2">
+            {notices.map((n) => (
+              <NoticeCard key={n.id} notice={n} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState title="새 공지가 없어요" />
+        )}
+      </section>
+
+      <ShortcutGrid instagramUrl={safeInstagramUrl(settings.instagram_url)} />
 
       <section>
         <SectionTitle action={<Link href="/playlist" className="text-caption font-semibold text-brand">전체 보기</Link>}>
@@ -83,29 +96,6 @@ export default async function HomePage() {
         )}
       </section>
 
-      <section>
-        <SectionTitle>공지 & 안내</SectionTitle>
-        {notices.length ? (
-          <div className="space-y-2">
-            {notices.map((n) => (
-              <NoticeCard key={n.id} notice={n} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState title="새 공지가 없어요" />
-        )}
-      </section>
-
-      <section>
-        <SectionTitle>{settings.station_name || "IHBS"} 소개</SectionTitle>
-        <Card>
-          <p className="whitespace-pre-wrap text-body text-muted">
-            {settings.station_description || "인하공업전문대학 교육방송국 IHBS입니다."}
-          </p>
-          {settings.lunch_broadcast_time && <p className="mt-2 text-caption text-muted">점심방송 · {settings.lunch_broadcast_time}</p>}
-          {settings.contact_email && <p className="mt-1 text-caption text-muted">문의 · {settings.contact_email}</p>}
-        </Card>
-      </section>
     </div>
   );
 }

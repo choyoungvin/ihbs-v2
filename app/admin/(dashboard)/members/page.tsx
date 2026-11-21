@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { MemberDeleteButton } from "@/components/admin/MemberDeleteButton";
+import { PasswordResetButton } from "@/components/admin/PasswordResetButton";
 import { PromoteButton } from "@/components/admin/PromoteButton";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
 import { SectionTitle } from "@/components/common/PageHeader";
@@ -10,7 +11,7 @@ import { ROLE_LABEL, STATUS_LABEL } from "@/lib/auth/permissions";
 import { requireSuperAdminPage } from "@/lib/auth/session";
 import { listAuditLogs, listMembers } from "@/lib/supabase/adminQueries";
 import type { AccountStatus, Profile } from "@/types/database";
-import { setMemberRole, setMemberStatus } from "./actions";
+import { resetMemberPassword, setMemberRole, setMemberStatus } from "./actions";
 
 export const metadata: Metadata = { title: "방송국원 관리" };
 
@@ -23,6 +24,7 @@ const ACTION_LABEL: Record<string, string> = {
   "member.status": "상태 변경",
   "member.role": "권한 변경",
   "member.delete": "삭제",
+  "member.password_reset": "비밀번호 초기화",
 };
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" }) : "-");
 
@@ -73,6 +75,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
         ) : (
           <StatusButton id={m.id} status="active" label={m.status === "rejected" ? "승인" : "다시 활성화"} message={`${who}님 계정을 활성화할까요?`} />
         )}
+        {m.status !== "rejected" && <PasswordResetButton id={m.id} name={m.name} action={resetMemberPassword} />}
         <MemberDeleteButton id={m.id} studentId={m.student_id} name={m.name} tab={tab} />
       </>
     );

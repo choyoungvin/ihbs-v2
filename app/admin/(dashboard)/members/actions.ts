@@ -1,6 +1,8 @@
 "use server";
 
 import { adminContext, flash, PREVIEW_ERROR } from "@/lib/admin/crud";
+import { generateTempPassword } from "@/lib/auth/tempPassword";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { uuid } from "@/lib/validation/admin";
 import type { Profile } from "@/types/database";
 
@@ -44,4 +46,34 @@ export async function setMemberRole(f: FormData) {
   const { error } = await supabase.from("profiles").update({ role }).eq("id", target.id);
   if (error) console.error("[admin] member role failed", error.code);
   flash(PATH, error ? errorCode(error.message) : "updated");
+}
+
+export type ResetPasswordState = { tempPassword?: string; error?: string } | undefined;
+
+/** 비밀번호 초기화 (super_admin 만): 임시 비밀번호를 만들어 service_role 로 설정하고 감사 로그를 남긴다 */
+export async function resetMemberPassword(_prev: ResetPasswordState, f: FormData): Promise<ResetPasswordState> {
+  const ctx = await adminContext(true);
+  if (!ctx.ok) return { error: ctx.error };
+  const id = uuid.safeParse(f.get("id"));
+  if (!id.success) return { error: "잘못된 요청이에요." };
+  const { data: target } = await ctx.supabase.from("profiles").select("*").eq("id", id.data).maybeSingle<Profile>();
+  if (!target || (target.status !== "active" && target.status !== "inactive")) return { error: "초기화할 수 없는 계정이에요." };
+  if (target.id === ctx.profile.id) return { error: "본인 비밀번호는 '내 계정'에서 바꿔 주세요." };
+
+  const admin = createAdminSupabase();
+  if (!admin) return { error: "서버 설정(SUPABASE_SERVICE_ROLE_KEY)이 없어 초기화할 수 없어요." };
+
+  const tempPassword = generateTempPassword(target.student_id);
+  const { error } = await admin.auth.admin.updateUserById(target.auth_user_id, { password: tempPassword });
+  if (error) {
+    console.error("[members] password reset failed", error.status);
+    return { error: "초기화하지 못했어요. 잠시 후 다시 시도해 주세요." };
+  }
+  await admin.from("admin_audit_logs").insert({
+    actor_id: ctx.profile.id,
+    action: "member.password_reset",
+    target_id: target.id,
+    detail: { student_id: target.student_id, name: target.name },
+  });
+  return { tempPassword };
 }

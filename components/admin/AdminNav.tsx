@@ -13,6 +13,7 @@ const ITEMS = [
   { href: "/admin/notices", label: "공지" },
   { href: "/admin/members", label: "방송국원", superOnly: true },
   { href: "/admin/settings", label: "설정" },
+  { href: "/admin/account", label: "내 계정" },
 ];
 
 export function AdminNav({ isSuperAdmin }: { isSuperAdmin: boolean }) {

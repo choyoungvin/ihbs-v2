@@ -36,3 +36,21 @@ export const signupSchema = z
     if (v.password !== v.passwordConfirm)
       ctx.addIssue({ code: "custom", path: ["passwordConfirm"], message: "비밀번호 확인이 일치하지 않습니다." });
   });
+
+/** 내 비밀번호 변경: 새 비밀번호는 가입과 같은 규칙 + 현재 비밀번호와 달라야 한다 */
+export function passwordChangeSchema(studentId: string) {
+  return z
+    .object({
+      currentPassword: z.string().min(1, "현재 비밀번호를 입력해 주세요.").max(72),
+      newPassword: z.string(),
+      newPasswordConfirm: z.string(),
+    })
+    .superRefine((v, ctx) => {
+      const reason = weakPasswordReason(v.newPassword, studentId);
+      if (reason) ctx.addIssue({ code: "custom", path: ["newPassword"], message: reason });
+      else if (v.newPassword === v.currentPassword)
+        ctx.addIssue({ code: "custom", path: ["newPassword"], message: "현재 비밀번호와 다른 비밀번호를 입력해 주세요." });
+      if (v.newPassword !== v.newPasswordConfirm)
+        ctx.addIssue({ code: "custom", path: ["newPasswordConfirm"], message: "새 비밀번호 확인이 일치하지 않습니다." });
+    });
+}

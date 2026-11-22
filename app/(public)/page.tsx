@@ -38,7 +38,8 @@ export default async function HomePage() {
 
       <header>
         <div className="flex items-center justify-between">
-          <Logo height={36} priority />
+          {/* 폰(640px 미만)에서는 32px, 그 이상은 36px */}
+          <Logo height={36} priority className="h-8 w-auto sm:h-9" />
           <span className="text-caption font-semibold text-muted">{formatKstDate(kst.date)}</span>
         </div>
         <h1 className="mt-3 text-title font-bold">{settings.welcome_message || "오늘도 IHBS와 함께해요!"}</h1>

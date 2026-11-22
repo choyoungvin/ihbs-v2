@@ -32,9 +32,14 @@ function describedBy(name: string, error?: string, hint?: ReactNode) {
 }
 
 export function TextField({ label, name, error, hint, optional, ...props }: Common & InputHTMLAttributes<HTMLInputElement>) {
+  const input = (extra = "") => (
+    <input id={name} name={name} aria-invalid={!!error} aria-describedby={describedBy(name, error, hint)} className={`${inputClass} ${extra}`} {...props} />
+  );
+  // iOS 사파리 날짜·시간 칸은 width:100% 를 무시하고 넘치고 min-height 도 안 먹는다 → flex 로 너비를, h-12 로 높이를 강제
+  const picker = props.type === "date" || props.type === "time";
   return (
     <Wrapper {...{ label, name, error, hint, optional }}>
-      <input id={name} name={name} aria-invalid={!!error} aria-describedby={describedBy(name, error, hint)} className={inputClass} {...props} />
+      {picker ? <div className="flex w-full">{input("h-12 w-0 min-w-0 flex-1")}</div> : input()}
     </Wrapper>
   );
 }

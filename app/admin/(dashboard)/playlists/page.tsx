@@ -21,6 +21,8 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
   const editDate = typeof rawEditDate === "string" && isValidDate(rawEditDate) ? rawEditDate : null;
   const [days, editItems] = await Promise.all([listPlaylistDays(parsePage(rawPage)), editDate ? getPlaylistDay(editDate) : null]);
   const editing = editDate && editItems?.length ? { date: editDate, items: editItems } : null;
+  // 수정 중인 날짜는 위 수정 카드로 보여 주고 아래 목록에서는 뺀다
+  const shown = days.rows.filter((d) => d.date !== editing?.date);
 
   return (
     <div>
@@ -41,11 +43,11 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
         </FormCard>
       )}
 
-      {days.rows.length === 0 ? (
+      {shown.length === 0 ? (
         <EmptyState title="등록된 플레이리스트가 없어요." />
       ) : (
         <div className="space-y-4">
-          {days.rows.map(({ date, items }) => {
+          {shown.map(({ date, items }) => {
             const isToday = date === today;
             const title = items.find((i) => i.broadcast_title)?.broadcast_title;
             const host = items.find((i) => i.host)?.host;

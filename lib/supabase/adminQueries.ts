@@ -80,10 +80,10 @@ export async function listPlaylistDays(page: number): Promise<Paged<PlaylistDay>
   };
 }
 
-export async function getPlaylistItem(id: string): Promise<PlaylistItem | null> {
-  if (!isSupabaseConfigured()) return fallbackPlaylists.find((p) => p.id === id) ?? null;
-  const { data } = await (await db()).from("playlists").select("*").eq("id", id).maybeSingle<PlaylistItem>();
-  return data;
+/** 수정 화면용: 그날의 곡 전체 (순서대로) */
+export async function getPlaylistDay(date: string): Promise<PlaylistItem[]> {
+  if (!isSupabaseConfigured()) return fallbackPlaylists.filter((p) => p.broadcast_date === date).sort((a, b) => a.display_order - b.display_order);
+  return check(await (await db()).from("playlists").select("*").eq("broadcast_date", date).order("display_order"), "playlist_day");
 }
 
 export async function listStories(status: string | undefined, page: number): Promise<Paged<Story>> {

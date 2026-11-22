@@ -4,21 +4,23 @@ import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { FormCard } from "@/components/admin/FormCard";
 import { Pagination } from "@/components/admin/Pagination";
 import { PlaylistBulkForm } from "@/components/admin/PlaylistBulkForm";
-import { PlaylistForm } from "@/components/admin/PlaylistForm";
 import { LinkButton } from "@/components/common/Button";
 import { EmptyState } from "@/components/common/States";
 import { parsePage } from "@/lib/admin/pagination";
+import { isValidDate } from "@/lib/validation/admin";
 import { playlistSongUrl } from "@/lib/security/safeExternalUrl";
-import { getPlaylistItem, listPlaylistDays } from "@/lib/supabase/adminQueries";
+import { getPlaylistDay, listPlaylistDays } from "@/lib/supabase/adminQueries";
 import { formatKstDate, getKstDateString } from "@/lib/time/kst";
-import { deletePlaylistItem } from "./actions";
+import { deletePlaylistDate } from "./actions";
 
 export const metadata: Metadata = { title: "플레이리스트" };
 
 export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/admin/playlists">) {
-  const { edit, bulk, msg, page: rawPage } = await searchParams;
+  const { editDate: rawEditDate, bulk, msg, page: rawPage } = await searchParams;
   const today = getKstDateString();
-  const [days, editing] = await Promise.all([listPlaylistDays(parsePage(rawPage)), typeof edit === "string" ? getPlaylistItem(edit) : null]);
+  const editDate = typeof rawEditDate === "string" && isValidDate(rawEditDate) ? rawEditDate : null;
+  const [days, editItems] = await Promise.all([listPlaylistDays(parsePage(rawPage)), editDate ? getPlaylistDay(editDate) : null]);
+  const editing = editDate && editItems?.length ? { date: editDate, items: editItems } : null;
 
   return (
     <div>
@@ -34,8 +36,8 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
         </FormCard>
       )}
       {editing && (
-        <FormCard title="곡 수정" closeHref="/admin/playlists">
-          <PlaylistForm key={editing.id} item={editing} today={today} />
+        <FormCard title={`${formatKstDate(editing.date)} 플레이리스트 수정`} closeHref="/admin/playlists">
+          <PlaylistBulkForm key={editing.date} today={today} edit={editing} />
         </FormCard>
       )}
 
@@ -53,7 +55,18 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
                   <div className="flex items-center gap-2">
                     <h2 className={`text-body font-bold ${isToday ? "text-brand" : ""}`}>{formatKstDate(date)}</h2>
                     {isToday && <span className="rounded-full bg-brand px-2 py-0.5 text-caption font-semibold text-white">오늘</span>}
-                    <span className="ml-auto text-caption text-muted">{items.length}곡</span>
+                    <span className="text-caption text-muted">· {items.length}곡</span>
+                    <div className="ml-auto flex shrink-0 items-center gap-1.5 [&>form]:flex">
+                      <LinkButton href={`/admin/playlists?editDate=${date}`} variant="secondary" size="sm">
+                        수정
+                      </LinkButton>
+                      <form action={deletePlaylistDate}>
+                        <input type="hidden" name="date" value={date} />
+                        <ConfirmButton message={`${formatKstDate(date)} 플레이리스트(${items.length}곡)를 모두 삭제할까요?`} variant="danger" confirmLabel="삭제">
+                          삭제
+                        </ConfirmButton>
+                      </form>
+                    </div>
                   </div>
                   {(title || host) && (
                     <p className="mt-1 text-caption">
@@ -72,17 +85,6 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
                           {p.song_title}
                         </a>
                         <span className="mt-0.5 block text-caption text-muted wrap-anywhere">{p.artist}</span>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5 [&>form]:flex">
-                        <LinkButton href={`/admin/playlists?edit=${p.id}`} variant="secondary" size="sm">
-                          수정
-                        </LinkButton>
-                        <form action={deletePlaylistItem}>
-                          <input type="hidden" name="id" value={p.id} />
-                          <ConfirmButton message={`'${p.song_title}'을(를) 삭제할까요?`} variant="danger">
-                            삭제
-                          </ConfirmButton>
-                        </form>
                       </div>
                     </li>
                   ))}

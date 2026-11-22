@@ -32,6 +32,8 @@
 - `public/file.svg`, `public/globe.svg`, `public/next.svg`, `public/vercel.svg`, `public/window.svg`: create-next-app 기본 파일, 사용하지 않음. 직접 삭제 권장.
 - `components/common/ExternalLink.tsx`: 만들었지만 결국 사용하지 않음(외부 링크는 각 컴포넌트에서 직접 `rel="noopener noreferrer"` 적용). 삭제해도 됨.
 - `.claude/launch.json`: 개발 서버 미리보기용 설정 파일. 필요 없으면 삭제해도 됨.
+- `components/admin/PlaylistForm.tsx` + `app/admin/(dashboard)/playlists/actions.ts`의 `savePlaylistItem`: 플레이리스트를 날짜 단위로 수정하게 바꾸면서 쓰지 않음. 파일 삭제 후 `savePlaylistItem` 함수도 지우면 됨.
+- `logo-options.png`, `abc-options.png`, `onair-options.png`: 디자인 비교용 이미지(커밋 안 됨). 지워도 됨.
 
 ---
 

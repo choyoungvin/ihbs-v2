@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Logo } from "@/components/common/Logo";
-import { BroadcastCard } from "@/components/cards/BroadcastCard";
 import { NoticeCard } from "@/components/cards/NoticeCard";
 import { OnAirBanner } from "@/components/cards/OnAirBanner";
 import { PlaylistSongItem } from "@/components/cards/PlaylistSongItem";
@@ -47,20 +46,6 @@ export default async function HomePage() {
 
       <OnAirBanner nowMs={kst.epochMs} onAir={onAir} next={next} hadToday={today.length > 0} todayDate={kst.date} />
 
-      <section>
-        <SectionTitle action={<Link href="/broadcast" className="text-caption font-semibold text-brand">편성표</Link>}>
-          오늘의 방송
-        </SectionTitle>
-        {today.length ? (
-          <div className="space-y-3">
-            {today.map((o) => (
-              <BroadcastCard key={`${o.broadcast.id}-${o.date}`} broadcast={o.broadcast} status={o.status} showDescription={false} />
-            ))}
-          </div>
-        ) : (
-          <EmptyState title="오늘은 방송이 없어요" description="편성표에서 다음 방송을 확인해 보세요." />
-        )}
-      </section>
 
       <section>
         <SectionTitle>공지 & 안내</SectionTitle>

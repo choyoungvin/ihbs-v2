@@ -21,7 +21,7 @@ export function ScheduleForm({ broadcast }: { broadcast?: Broadcast | null }) {
         <FormError state={state} />
       </div>
       <TextField label="방송 제목" name="title" defaultValue={b?.title} required maxLength={100} error={fe.title} />
-      <SelectField label="편성 유형" name="schedule_type" value={type} onChange={(e) => setType(e.target.value as "weekly" | "date")} error={fe.schedule_type}>
+      <SelectField label="편성 유형" name="schedule_type" value={type} onChange={(e) => setType(e.target.value as "weekly" | "date")} hint={type === "weekly" ? "매주 같은 요일·시간에 계속 편성돼요. 한 번만 하는 방송은 '특정 날짜 1회'를 고르세요." : undefined} error={fe.schedule_type}>
         <option value="weekly">매주 반복 (요일)</option>
         <option value="date">특정 날짜 1회</option>
       </SelectField>

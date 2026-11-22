@@ -1,0 +1,7 @@
+# Vercel CLI 로 올릴 때 제외 (키 파일은 절대 올리지 않음 — 키는 Vercel 환경변수로 등록)
+.env*
+!.env.local.example
+node_modules
+.next
+.vercel
+*-options.png

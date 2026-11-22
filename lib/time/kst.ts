@@ -79,6 +79,14 @@ export function formatKstDate(date: string): string {
   return `${m}월 ${d}일 (${weekdayLabel(dayOfWeekOf(date))})`;
 }
 
+const WEEKDAYS_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+/** "2026-11-23" → "MON · 11.23" (홈 상단 영문 날짜) */
+export function formatKstDateEn(date: string): string {
+  const [, m, d] = date.split("-");
+  return `${WEEKDAYS_EN[dayOfWeekOf(date)]} · ${m}.${d}`;
+}
+
 /** 남은 시간 표시: "1시간 5분", "12분", "1분 미만" */
 export function formatDuration(ms: number): string {
   const totalMin = Math.floor(ms / 60_000);

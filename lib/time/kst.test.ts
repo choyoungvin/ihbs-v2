@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayOfWeekOf, formatDuration, formatKstDate, getKstNow, kstToEpochMs, timeToMinutes } from "./kst";
+import { addDays, dayOfWeekOf, formatDuration, formatKstDate, formatKstDateEn, getKstNow, kstToEpochMs, timeToMinutes } from "./kst";
 
 const at = (iso: string) => new Date(iso);
 
@@ -39,6 +39,8 @@ describe("helpers", () => {
   });
   it("format", () => {
     expect(formatKstDate("2026-11-21")).toBe("11월 21일 (토)");
+    expect(formatKstDateEn("2026-11-23")).toBe("MON · 11.23");
+    expect(formatKstDateEn("2026-01-04")).toBe("SUN · 01.04");
     expect(formatDuration(65 * 60_000)).toBe("1시간 5분");
     expect(formatDuration(30_000)).toBe("1분 미만");
   });

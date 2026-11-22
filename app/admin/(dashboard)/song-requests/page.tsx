@@ -23,7 +23,7 @@ export default async function AdminSongRequestsPage({ searchParams }: PageProps<
   const songs = await listSongRequests(filter, parsePage(page));
   return (
     <div>
-      <AdminHeader title="신청곡" description="곡 제목을 누르면 유튜브 검색으로 확인할 수 있어요. 내용은 수정할 수 없어요." msg={msg} />
+      <AdminHeader eyebrow="Requests" title="신청곡" description="곡 제목을 누르면 유튜브 검색으로 확인할 수 있어요. 내용은 수정할 수 없어요." msg={msg} />
       <StatusFilter base="/admin/song-requests" current={filter} labels={SONG_STATUS_LABEL} />
       <ResponsiveTable
         rows={songs.rows}

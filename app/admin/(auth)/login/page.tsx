@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Eyebrow } from "@/components/common/PageHeader";
 import Link from "next/link";
 import { LoginForm } from "@/components/admin/LoginForm";
 import { Banner } from "@/components/common/Banner";
@@ -16,7 +17,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/admin/logi
         : undefined;
   return (
     <>
-      <h1 className="text-title font-bold">방송국원 로그인</h1>
+      <Eyebrow>Staff login</Eyebrow>
+      <h1 className="mt-1 text-title font-bold">방송국원 로그인</h1>
       <p className="mb-6 mt-1 text-caption text-muted">학번과 비밀번호로 로그인하세요.</p>
       {!isSupabaseConfigured() && (
         <div className="mb-4 space-y-2">

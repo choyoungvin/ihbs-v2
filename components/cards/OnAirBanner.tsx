@@ -13,25 +13,36 @@ type Props = {
 export function OnAirBanner({ nowMs, onAir, next, hadToday, todayDate }: Props) {
   if (onAir) {
     const b = onAir.broadcast;
+    const total = onAir.endMs - onAir.startMs;
+    const done = total > 0 ? Math.min(100, Math.max(0, ((nowMs - onAir.startMs) / total) * 100)) : 0;
     return (
-      <section aria-label="현재 방송 상태" className="rounded-card bg-brand p-5 text-white shadow-card">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-onair px-2.5 py-1 text-caption font-black tracking-widest">
-          <span className="onair-dot size-2 rounded-full bg-white" aria-hidden="true" />
-          ON AIR
-        </p>
-        <h2 className="mt-2 text-title font-bold">{b.title}</h2>
-        {b.host && <p className="text-body opacity-90">진행 {b.host}</p>}
+      <section aria-label="현재 방송 상태" className="rounded-card bg-brand p-5 text-white">
+        <div className="flex items-center justify-between gap-3">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-onair px-2.5 py-1 text-caption font-black tracking-widest">
+            <span className="onair-dot size-2 rounded-full bg-white" aria-hidden="true" />
+            ON AIR
+          </p>
+          <p className="font-mono text-caption text-white/70">
+            {formatKstClock(onAir.startMs)} — {formatKstClock(onAir.endMs)}
+          </p>
+        </div>
+        <h2 className="mt-3 text-title font-bold">{b.title}</h2>
+        {b.host && <p className="text-caption text-white/75">진행 {b.host}</p>}
         <p className="mt-4 text-3xl font-bold tabular-nums">
-          {formatDuration(onAir.endMs - nowMs)} <span className="text-body font-medium opacity-90">남음</span>
+          {formatDuration(onAir.endMs - nowMs)} <span className="text-body font-medium text-white/75">남음</span>
         </p>
-        <p className="text-caption opacity-90">{formatKstClock(onAir.endMs)} 종료</p>
+        {/* 진행 막대: 페이지를 연 시점 기준 (상태가 바뀌면 자동 새로 고침) */}
+        <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/20" aria-hidden="true">
+          <div className="h-full rounded-full bg-white" style={{ width: `${done}%` }} />
+        </div>
+        <p className="mt-2 text-right font-mono text-caption text-white/70">{formatKstClock(onAir.endMs)} 종료</p>
       </section>
     );
   }
 
   const nextIsToday = next?.date === todayDate;
   return (
-    <section aria-label="현재 방송 상태" className="rounded-card bg-brand p-5 text-white shadow-card">
+    <section aria-label="현재 방송 상태" className="rounded-card bg-brand p-5 text-white">
       <p className="text-caption font-bold opacity-80">
         {nextIsToday ? "다음 방송" : hadToday ? "오늘 방송 종료" : "오늘은 방송이 없어요"}
       </p>
@@ -43,8 +54,10 @@ export function OnAirBanner({ nowMs, onAir, next, hadToday, todayDate }: Props) 
             <p className="mt-2 text-body font-semibold opacity-90">다음 방송 · {formatKstDate(next.date)}</p>
           )}
           <h2 className="mt-1 text-title font-bold">{next.broadcast.title}</h2>
-          <p className="text-caption opacity-90">
-            {formatKstClock(next.startMs)} ~ {formatKstClock(next.endMs)}
+          <p className="mt-1 text-caption text-white/75">
+            <span className="font-mono">
+              {formatKstClock(next.startMs)} — {formatKstClock(next.endMs)}
+            </span>
             {next.broadcast.host && ` · 진행 ${next.broadcast.host}`}
           </p>
         </>

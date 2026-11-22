@@ -11,7 +11,7 @@ import { AutoRefresh } from "@/components/layout/AutoRefresh";
 import { getNextBroadcast, getNextChangeAt, getOnAir, getTodayBroadcasts } from "@/lib/broadcast/resolveStatus";
 import { groupPlaylists } from "@/lib/playlist/group";
 import { getBroadcasts, getPlaylists, getPublicNotices, getPublicSettings } from "@/lib/supabase/queries";
-import { formatKstDate, getKstNow } from "@/lib/time/kst";
+import { formatKstDate, formatKstDateEn, getKstNow } from "@/lib/time/kst";
 
 export const dynamic = "force-dynamic";
 
@@ -39,16 +39,16 @@ export default async function HomePage() {
         <div className="flex items-center justify-between">
           {/* 폰(640px 미만)에서는 32px, 그 이상은 36px */}
           <Logo height={36} priority className="h-8 w-auto sm:h-9" />
-          <span className="text-caption font-semibold text-muted">{formatKstDate(kst.date)}</span>
+          <span className="font-mono text-caption font-semibold tracking-wide text-muted">{formatKstDateEn(kst.date)}</span>
         </div>
-        <h1 className="mt-3 text-title font-bold">{settings.welcome_message || "오늘도 IHBS와 함께해요!"}</h1>
+        <h1 className="mt-5 text-[1.75rem] font-extrabold leading-tight tracking-tight">{settings.welcome_message || "오늘도 IHBS와 함께해요!"}</h1>
       </header>
 
       <OnAirBanner nowMs={kst.epochMs} onAir={onAir} next={next} hadToday={today.length > 0} todayDate={kst.date} />
 
 
       <section>
-        <SectionTitle>공지 & 안내</SectionTitle>
+        <SectionTitle eyebrow="Notice">공지 & 안내</SectionTitle>
         {notices.length ? (
           <div className="space-y-2">
             {notices.map((n) => (
@@ -60,16 +60,19 @@ export default async function HomePage() {
         )}
       </section>
 
-      <ShortcutGrid />
+      <section>
+        <SectionTitle eyebrow="Quick">바로가기</SectionTitle>
+        <ShortcutGrid />
+      </section>
 
       <section>
-        <SectionTitle action={<Link href="/playlist" className="text-caption font-semibold text-brand">전체 보기</Link>}>
+        <SectionTitle eyebrow="Playlist" action={<Link href="/playlist" className="text-caption font-semibold text-brand">전체 보기</Link>}>
           {featured?.isToday === false ? "지난 방송 플레이리스트" : "오늘의 플레이리스트"}
         </SectionTitle>
         {featured ? (
           <Card className="p-2">
             {!featured.isToday && <p className="px-3 pt-2 text-caption text-muted">{formatKstDate(featured.date)} 방송</p>}
-            <ul>
+            <ul className="divide-y divide-line">
               {featured.items.slice(0, 5).map((item, i) => (
                 <PlaylistSongItem key={item.id} item={item} index={i} />
               ))}

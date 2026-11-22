@@ -86,7 +86,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
 
   return (
     <div>
-      <AdminHeader title="방송국원 관리" description="승인·거절·비활성화·권한 변경·삭제는 최고관리자만 할 수 있고, 모두 감사 로그에 기록돼요." msg={msg} />
+      <AdminHeader eyebrow="Members" title="방송국원 관리" description="승인·거절·비활성화·권한 변경·삭제는 최고관리자만 할 수 있고, 모두 감사 로그에 기록돼요." msg={msg} />
       <nav aria-label="계정 상태" className="mb-4">
         <ul className="flex flex-wrap gap-2">
           {TABS.map((t) => (
@@ -118,7 +118,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
       />
       <Pagination base="/admin/members" params={{ tab }} page={members.page} totalPages={members.totalPages} />
 
-      <SectionTitle>최근 감사 로그</SectionTitle>
+      <SectionTitle eyebrow="Log">최근 감사 로그</SectionTitle>
       {logs.length ? (
         <ul className="divide-y divide-line rounded-card bg-surface text-caption shadow-card">
           {logs.map((l) => (

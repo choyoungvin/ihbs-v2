@@ -16,7 +16,7 @@ export default async function ScriptsPage() {
   const scripts = await listVisibleScripts();
   return (
     <div>
-      <PageHeader title="방송 대본" description="방송이 끝난 뒤 공개된 대본을 볼 수 있어요." />
+      <PageHeader eyebrow="Scripts" title="방송 대본" description="방송이 끝난 뒤 공개된 대본을 볼 수 있어요." />
       {scripts.length === 0 ? (
         <EmptyState title="공개된 대본이 없어요" description="방송이 끝나면 대본이 자동으로 올라와요." />
       ) : (

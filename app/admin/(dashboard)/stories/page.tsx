@@ -22,7 +22,7 @@ export default async function AdminStoriesPage({ searchParams }: PageProps<"/adm
   const stories = await listStories(filter, parsePage(page));
   return (
     <div>
-      <AdminHeader title="사연" description="연락처 등 개인정보가 포함되어 있어요. 방송에 소개할 때 주의해 주세요. 내용은 수정할 수 없어요." msg={msg} />
+      <AdminHeader eyebrow="Stories" title="사연" description="연락처 등 개인정보가 포함되어 있어요. 방송에 소개할 때 주의해 주세요. 내용은 수정할 수 없어요." msg={msg} />
       <StatusFilter base="/admin/stories" current={filter} labels={STORY_STATUS_LABEL} />
       <ResponsiveTable
         rows={stories.rows}

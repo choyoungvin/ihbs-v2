@@ -24,7 +24,7 @@ export default async function SchedulesPage({ searchParams }: PageProps<"/admin/
   return (
     <div>
       <AdminHeader
-        title="방송 스케줄"
+        eyebrow="Schedule" title="방송 스케줄"
         description="상태는 직접 바꾸지 않아요. 시간에 따라 자동으로 예정 → 방송 중 → 종료로 바뀝니다."
         action={<LinkButton href="/admin/schedules?new=1">+ 방송 추가</LinkButton>}
         msg={msg}

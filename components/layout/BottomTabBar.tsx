@@ -17,7 +17,7 @@ function isActive(pathname: string, href: string) {
 }
 
 const itemClass =
-  "tabbar-item flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium";
+  "tabbar-item relative flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium";
 
 /** 방송 중이면 true. 서버가 준 오늘 방송 시간대로 30초마다 다시 계산한다 (첫 그림은 false 라 hydration 불일치 없음) */
 function useOnAir(liveWindows: [number, number][]) {
@@ -58,6 +58,7 @@ export function BottomTabBar({ instagramUrl, liveWindows }: { instagramUrl: stri
                   aria-label={href === "/broadcast" && onAir ? `${label} (지금 방송 중)` : undefined}
                   className={`${itemClass} ${active ? "text-brand" : "text-muted"}`}
                 >
+                  {active && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-0.5 rounded-full bg-brand" />}
                   <span className="relative">
                     <Icon width={24} height={24} strokeWidth={active ? 2.3 : 1.9} />
                     {href === "/broadcast" && onAir && (

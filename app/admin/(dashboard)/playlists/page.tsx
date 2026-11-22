@@ -27,7 +27,7 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
   return (
     <div>
       <AdminHeader
-        title="플레이리스트"
+        eyebrow="Playlist" title="플레이리스트"
         description="날짜별로 묶어 최신 날짜부터 보여요. 링크를 비워도 유튜브 검색 링크가 자동 생성되고, 미래 날짜 목록은 그날 자정(한국 시간)부터 학생에게 보여요."
         action={<LinkButton href="/admin/playlists?bulk=1">+ 플레이리스트 등록</LinkButton>}
         msg={msg}
@@ -81,7 +81,7 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
                 <ol className="divide-y divide-line">
                   {items.map((p) => (
                     <li key={p.id} className="flex items-center gap-3 px-5 py-3.5">
-                      <span className="w-5 shrink-0 text-center text-caption text-muted">{p.display_order}</span>
+                      <span className="w-6 shrink-0 font-mono text-caption font-bold text-brand">{String(p.display_order).padStart(2, "0")}</span>
                       <div className="min-w-0 flex-1">
                         <a href={playlistSongUrl(p)} target="_blank" rel="noopener noreferrer" className="block font-semibold leading-snug wrap-anywhere underline-offset-2 hover:underline">
                           {p.song_title}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Eyebrow } from "@/components/common/PageHeader";
 import { LogoutButton } from "@/components/admin/LogoutButton";
 import { Card } from "@/components/common/Card";
 
@@ -11,7 +12,8 @@ export default async function PendingPage({ searchParams }: PageProps<"/admin/pe
       <p className="text-4xl" aria-hidden="true">
         ⏳
       </p>
-      <h1 className="text-title font-bold">{isNew ? "가입 신청이 완료되었어요" : "승인 대기 중이에요"}</h1>
+      <Eyebrow>Pending</Eyebrow>
+      <h1 className="mt-1 text-title font-bold">{isNew ? "가입 신청이 완료되었어요" : "승인 대기 중이에요"}</h1>
       <p className="text-body text-muted">
         최고관리자 승인 후 이용할 수 있습니다.
         <br />

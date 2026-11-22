@@ -28,9 +28,9 @@ export default async function BroadcastPage() {
   return (
     <div>
       <AutoRefresh nextChangeDelayMs={nextChange ? nextChange - kst.epochMs : null} />
-      <PageHeader title="방송 편성표" description={formatKstDate(kst.date)} />
+      <PageHeader eyebrow="Schedule" title="방송 편성표" description={formatKstDate(kst.date)} />
 
-      <SectionTitle>오늘의 방송</SectionTitle>
+      <SectionTitle eyebrow="Today">오늘의 방송</SectionTitle>
       {today.length ? (
         <div className="space-y-3">
           {today.map((o) => (
@@ -43,7 +43,7 @@ export default async function BroadcastPage() {
 
       {special.length > 0 && (
         <>
-          <SectionTitle>다가오는 특별 편성</SectionTitle>
+          <SectionTitle eyebrow="Special">다가오는 특별 편성</SectionTitle>
           <div className="space-y-3">
             {special.map((b) => {
               const occ = occurrenceOn(b, b.broadcast_date!)!;
@@ -58,7 +58,7 @@ export default async function BroadcastPage() {
         </>
       )}
 
-      <SectionTitle>주간 편성표</SectionTitle>
+      <SectionTitle eyebrow="Weekly">주간 편성표</SectionTitle>
       <div className="space-y-5">
         {WEEK_ORDER.map((day) => {
           const list = weekly.get(day) ?? [];

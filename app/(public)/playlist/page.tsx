@@ -16,7 +16,7 @@ export default async function PlaylistPage() {
 
   return (
     <div>
-      <PageHeader title="점심방송 플레이리스트" description="곡 제목을 누르면 유튜브로 이동해요." />
+      <PageHeader eyebrow="Playlist" title="점심방송 플레이리스트" description="곡 제목을 누르면 유튜브로 이동해요." />
       {groups.length === 0 ? (
         <EmptyState title="등록된 플레이리스트가 없어요" />
       ) : (
@@ -31,7 +31,7 @@ export default async function PlaylistPage() {
                 </div>
                 <Card className={`p-2 ${isToday ? "ring-2 ring-brand" : ""}`}>
                   {g.title && <p className="px-3 pt-2 text-body font-bold text-brand">{g.title}</p>}
-                  <ul>
+                  <ul className="divide-y divide-line">
                     {g.items.map((item, i) => (
                       <PlaylistSongItem key={item.id} item={item} index={i} />
                     ))}

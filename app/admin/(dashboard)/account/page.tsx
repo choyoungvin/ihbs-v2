@@ -13,7 +13,7 @@ export default async function AccountPage() {
   return (
     <div>
       <AdminHeader
-        title="내 계정"
+        eyebrow="Account" title="내 계정"
         description={`${me.name} · 학번 ${me.student_id} · ${ROLE_LABEL[me.role]}`}
       />
       <div className="grid gap-4 xl:grid-cols-2 xl:items-start">

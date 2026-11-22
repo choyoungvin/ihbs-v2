@@ -10,7 +10,7 @@ export default async function RequestPage({ searchParams }: PageProps<"/request"
   const initial = (SUBMISSION_TYPES as readonly string[]).includes(String(type)) ? (type as SubmissionType) : "story";
   return (
     <div>
-      <PageHeader title="사연·신청곡 보내기" description="점심방송에서 여러분의 이야기와 신청곡을 소개해요." />
+      <PageHeader eyebrow="Request" title="사연·신청곡 보내기" description="점심방송에서 여러분의 이야기와 신청곡을 소개해요." />
       <RequestForm initialType={initial} />
     </div>
   );

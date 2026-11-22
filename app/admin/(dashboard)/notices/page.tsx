@@ -19,7 +19,7 @@ export default async function AdminNoticesPage({ searchParams }: PageProps<"/adm
 
   return (
     <div>
-      <AdminHeader title="공지 & 안내" action={<LinkButton href="/admin/notices?new=1">+ 공지 추가</LinkButton>} msg={msg} />
+      <AdminHeader eyebrow="Notice" title="공지 & 안내" action={<LinkButton href="/admin/notices?new=1">+ 공지 추가</LinkButton>} msg={msg} />
       {(isNew || editing) && (
         <FormCard title={editing ? "공지 수정" : "공지 추가"} closeHref="/admin/notices">
           <NoticeForm key={editing?.id ?? "new"} notice={editing} defaultAuthor={profile.name} />

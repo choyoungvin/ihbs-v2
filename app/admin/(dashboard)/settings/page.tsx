@@ -13,7 +13,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/admin/s
   const contactPublic = rows.find((r) => r.key === "contact_email")?.is_public ?? false;
   return (
     <div>
-      <AdminHeader title="방송국 설정" description="학생 화면에 보이는 기본 정보예요." msg={msg} />
+      <AdminHeader eyebrow="Settings" title="방송국 설정" description="학생 화면에 보이는 기본 정보예요." msg={msg} />
       <Card>
         <SettingsForm values={values} contactPublic={contactPublic} />
       </Card>

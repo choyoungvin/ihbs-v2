@@ -37,7 +37,7 @@ export default async function AdminScriptsPage({ searchParams }: PageProps<"/adm
 
   return (
     <div>
-      <AdminHeader title="대본" description="방송 종료 후 자동 공개됩니다. 개인정보와 가사를 확인한 뒤 공개 승인을 체크하세요." action={<LinkButton href="/admin/scripts?new=1">+ 대본 추가</LinkButton>} msg={msg} />
+      <AdminHeader eyebrow="Scripts" title="대본" description="방송 종료 후 자동 공개됩니다. 개인정보와 가사를 확인한 뒤 공개 승인을 체크하세요." action={<LinkButton href="/admin/scripts?new=1">+ 대본 추가</LinkButton>} msg={msg} />
       {(isNew || editing) && (
         <FormCard title={editing ? "대본 수정" : "대본 추가"} closeHref="/admin/scripts">
           <ScriptForm key={editing?.id ?? "new"} script={editing} broadcasts={options} />

@@ -14,7 +14,7 @@ function Tile({ href, icon, label }: { href: string; icon: ReactNode; label: str
   );
 }
 
-/** 홈 바로가기 2×2: 신청곡 · 사연 / 대본 · 플레이리스트 (인스타그램은 하단 '건의함' 탭과 푸터에 있음) */
+/** 홈 바로가기 2×2: 신청곡 · 사연 / 대본 · 플레이리스트 (인스타그램은 하단 탭과 푸터에 있음) */
 export function ShortcutGrid() {
   return (
     <nav aria-label="바로가기" className="grid grid-cols-2 gap-3">

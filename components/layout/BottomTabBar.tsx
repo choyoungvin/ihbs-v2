@@ -57,23 +57,23 @@ export function BottomTabBar({ instagramUrl }: { instagramUrl: string | null }) 
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`${itemClass} text-muted`}
-                aria-label="건의함 (방송국 인스타그램으로 이동, 새 창)"
+                aria-label="방송국 인스타그램 (새 창)"
               >
                 <span className="relative">
                   <InstagramIcon width={24} height={24} />
                   <ExternalIcon width={11} height={11} className="absolute -right-2 -top-1" />
                 </span>
-                <span>건의함</span>
+                <span>인스타그램</span>
               </a>
             ) : (
               <button
                 type="button"
                 onClick={() => setToast(true)}
                 className={`${itemClass} text-muted`}
-                aria-label="건의함 (준비 중)"
+                aria-label="인스타그램 (준비 중)"
               >
                 <InstagramIcon width={24} height={24} />
-                <span>건의함</span>
+                <span>인스타그램</span>
               </button>
             )}
           </li>
@@ -82,7 +82,7 @@ export function BottomTabBar({ instagramUrl }: { instagramUrl: string | null }) 
       <div aria-live="polite" className="pointer-events-none fixed inset-x-0 above-tabbar z-50 flex justify-center px-4">
         {toast && (
           <p className="rounded-full bg-text/90 px-4 py-2.5 text-caption text-white shadow-card">
-            건의함은 준비 중입니다. 잠시 후 다시 이용해 주세요.
+            인스타그램은 준비 중입니다. 잠시 후 다시 이용해 주세요.
           </p>
         )}
       </div>

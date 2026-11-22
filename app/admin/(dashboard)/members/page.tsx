@@ -29,7 +29,7 @@ const ACTION_LABEL: Record<string, string> = {
   "member.password_reset": "비밀번호 초기화",
   "member.profile": "이름·부서 수정",
 };
-const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "short", timeStyle: "short" }) : "-");
+const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }) : "-");
 
 function StatusButton({ id, status, label, message, variant = "secondary" }: { id: string; status: AccountStatus; label: string; message: string; variant?: "primary" | "secondary" | "danger" }) {
   return (

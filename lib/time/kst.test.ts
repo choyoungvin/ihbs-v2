@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dayOfWeekOf, formatDuration, formatKstDate, formatKstDateEn, getKstNow, kstToEpochMs, timeToMinutes } from "./kst";
+import { addDays, dayOfWeekOf, formatDuration, formatKstDate, formatKstDateEn, getKstNow, kstToEpochMs, timeToMinutes, weekdayDatesOf } from "./kst";
 
 const at = (iso: string) => new Date(iso);
 
@@ -38,9 +38,12 @@ describe("helpers", () => {
     expect(kstToEpochMs("2026-11-23", 0)).toBe(Date.parse("2026-11-23T00:00:00+09:00"));
   });
   it("format", () => {
-    expect(formatKstDate("2026-11-21")).toBe("11월 21일 (토)");
-    expect(formatKstDateEn("2026-11-23")).toBe("MON · 11.23");
-    expect(formatKstDateEn("2026-01-04")).toBe("SUN · 01.04");
+    expect(formatKstDate("2026-11-21")).toBe("2026년 11월 21일 (토)");
+    expect(formatKstDateEn("2026-11-23")).toBe("MON · 2026.11.23");
+    expect(weekdayDatesOf("2026-11-25")).toEqual(["2026-11-23", "2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27"]);
+    expect(weekdayDatesOf("2026-11-22")[0]).toBe("2026-11-23"); // 일요일 → 다음 주
+    expect(weekdayDatesOf("2026-11-28")[0]).toBe("2026-11-30"); // 토요일 → 다음 주
+    expect(formatKstDateEn("2026-01-04")).toBe("SUN · 2026.01.04");
     expect(formatDuration(65 * 60_000)).toBe("1시간 5분");
     expect(formatDuration(30_000)).toBe("1분 미만");
   });

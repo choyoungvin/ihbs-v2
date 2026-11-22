@@ -14,7 +14,7 @@ import { deleteStory, updateStoryStatus } from "./actions";
 
 export const metadata: Metadata = { title: "사연" };
 
-const fmt = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const fmt = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export default async function AdminStoriesPage({ searchParams }: PageProps<"/admin/stories">) {
   const { status, msg, page } = await searchParams;

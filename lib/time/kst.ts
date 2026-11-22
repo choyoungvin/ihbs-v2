@@ -73,18 +73,25 @@ export function weekdayLabel(day: number): string {
   return WEEKDAYS[day] ?? "";
 }
 
-/** "2026-11-21" → "11월 21일 (토)" */
+/** "2026-11-21" → "2026년 11월 21일 (토)" */
 export function formatKstDate(date: string): string {
-  const [, m, d] = date.split("-").map(Number);
-  return `${m}월 ${d}일 (${weekdayLabel(dayOfWeekOf(date))})`;
+  const [y, m, d] = date.split("-").map(Number);
+  return `${y}년 ${m}월 ${d}일 (${weekdayLabel(dayOfWeekOf(date))})`;
+}
+
+/** 이번 주 월~금 날짜 5개. 토·일이면 다음 주 월~금 (주말엔 방송하지 않음) */
+export function weekdayDatesOf(date: string): string[] {
+  const dow = dayOfWeekOf(date);
+  const monday = dow === 0 ? addDays(date, 1) : dow === 6 ? addDays(date, 2) : addDays(date, 1 - dow);
+  return [0, 1, 2, 3, 4].map((i) => addDays(monday, i));
 }
 
 const WEEKDAYS_EN = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
 
-/** "2026-11-23" → "MON · 11.23" (홈 상단 영문 날짜) */
+/** "2026-11-23" → "MON · 2026.11.23" (홈 상단 영문 날짜) */
 export function formatKstDateEn(date: string): string {
-  const [, m, d] = date.split("-");
-  return `${WEEKDAYS_EN[dayOfWeekOf(date)]} · ${m}.${d}`;
+  const [y, m, d] = date.split("-");
+  return `${WEEKDAYS_EN[dayOfWeekOf(date)]} · ${y}.${m}.${d}`;
 }
 
 /** 남은 시간 표시: "1시간 5분", "12분", "1분 미만" */

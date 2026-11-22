@@ -53,30 +53,27 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
             const host = items.find((i) => i.host)?.host;
             return (
               <section key={date} aria-label={formatKstDate(date)} className={`rounded-card bg-surface shadow-card ${isToday ? "ring-2 ring-brand/30" : ""}`}>
-                <header className="border-b border-line px-5 py-4">
-                  <div className="flex items-center gap-2">
+                <header className="flex items-start gap-3 border-b border-line px-5 py-4">
+                  <div className="min-w-0 flex-1">
                     <h2 className={`text-body font-bold ${isToday ? "text-brand" : ""}`}>{formatKstDate(date)}</h2>
-                    {isToday && <span className="rounded-full bg-brand px-2 py-0.5 text-caption font-semibold text-white">오늘</span>}
-                    <span className="text-caption text-muted">· {items.length}곡</span>
-                    <div className="ml-auto flex shrink-0 items-center gap-1.5 [&>form]:flex">
-                      <LinkButton href={`/admin/playlists?editDate=${date}`} variant="secondary" size="sm">
-                        수정
-                      </LinkButton>
-                      <form action={deletePlaylistDate}>
-                        <input type="hidden" name="date" value={date} />
-                        <ConfirmButton message={`${formatKstDate(date)} 플레이리스트(${items.length}곡)를 모두 삭제할까요?`} variant="danger" confirmLabel="삭제">
-                          삭제
-                        </ConfirmButton>
-                      </form>
-                    </div>
-                  </div>
-                  {(title || host) && (
                     <p className="mt-1 text-caption">
-                      {title && <span className="font-semibold">{title}</span>}
-                      {title && host && <span className="text-muted"> · </span>}
-                      {host && <span className="text-muted">담당 {host}</span>}
+                      {isToday && <span className="mr-1.5 rounded-full bg-brand px-2 py-0.5 font-semibold text-white">오늘</span>}
+                      {title && <span className="font-semibold">{title} · </span>}
+                      {host && <span className="text-muted">담당 {host} · </span>}
+                      <span className="text-muted">{items.length}곡</span>
                     </p>
-                  )}
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5 [&>form]:flex">
+                    <LinkButton href={`/admin/playlists?editDate=${date}`} variant="secondary" size="sm">
+                      수정
+                    </LinkButton>
+                    <form action={deletePlaylistDate}>
+                      <input type="hidden" name="date" value={date} />
+                      <ConfirmButton message={`${formatKstDate(date)} 플레이리스트(${items.length}곡)를 모두 삭제할까요?`} variant="danger" confirmLabel="삭제">
+                        삭제
+                      </ConfirmButton>
+                    </form>
+                  </div>
                 </header>
                 <ol className="divide-y divide-line">
                   {items.map((p) => (

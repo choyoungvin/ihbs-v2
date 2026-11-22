@@ -79,7 +79,7 @@ export function BottomTabBar({ instagramUrl, liveWindows }: { instagramUrl: stri
                 aria-label="방송국 인스타그램 (새 창)"
               >
                 <InstagramIcon width={24} height={24} />
-                <span>인스타그램</span>
+                <span>Instagram</span>
               </a>
             ) : (
               <button
@@ -89,7 +89,7 @@ export function BottomTabBar({ instagramUrl, liveWindows }: { instagramUrl: stri
                 aria-label="인스타그램 (준비 중)"
               >
                 <InstagramIcon width={24} height={24} />
-                <span>인스타그램</span>
+                <span>Instagram</span>
               </button>
             )}
           </li>

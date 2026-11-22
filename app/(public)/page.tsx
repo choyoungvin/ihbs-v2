@@ -11,7 +11,6 @@ import { SectionTitle } from "@/components/common/PageHeader";
 import { AutoRefresh } from "@/components/layout/AutoRefresh";
 import { getNextBroadcast, getNextChangeAt, getOnAir, getTodayBroadcasts } from "@/lib/broadcast/resolveStatus";
 import { groupPlaylists } from "@/lib/playlist/group";
-import { safeInstagramUrl } from "@/lib/security/safeExternalUrl";
 import { getBroadcasts, getPlaylists, getPublicNotices, getPublicSettings } from "@/lib/supabase/queries";
 import { formatKstDate, getKstNow } from "@/lib/time/kst";
 
@@ -75,7 +74,7 @@ export default async function HomePage() {
         )}
       </section>
 
-      <ShortcutGrid instagramUrl={safeInstagramUrl(settings.instagram_url)} />
+      <ShortcutGrid />
 
       <section>
         <SectionTitle action={<Link href="/playlist" className="text-caption font-semibold text-brand">전체 보기</Link>}>

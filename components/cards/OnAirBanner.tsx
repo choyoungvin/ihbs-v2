@@ -14,9 +14,9 @@ export function OnAirBanner({ nowMs, onAir, next, hadToday, todayDate }: Props) 
   if (onAir) {
     const b = onAir.broadcast;
     return (
-      <section aria-label="현재 방송 상태" className="rounded-card bg-onair p-5 text-white shadow-card">
-        <p className="flex items-center gap-2 text-caption font-black tracking-widest">
-          <span className="onair-dot size-2.5 rounded-full bg-white" aria-hidden="true" />
+      <section aria-label="현재 방송 상태" className="rounded-card bg-brand p-5 text-white shadow-card">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-onair px-2.5 py-1 text-caption font-black tracking-widest">
+          <span className="onair-dot size-2 rounded-full bg-white" aria-hidden="true" />
           ON AIR
         </p>
         <h2 className="mt-2 text-title font-bold">{b.title}</h2>

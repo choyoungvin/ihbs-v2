@@ -19,10 +19,23 @@ function isActive(pathname: string, href: string) {
 const itemClass =
   "tabbar-item flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-medium";
 
+/** 방송 중이면 true. 서버가 준 오늘 방송 시간대로 30초마다 다시 계산한다 (첫 그림은 false 라 hydration 불일치 없음) */
+function useOnAir(liveWindows: [number, number][]) {
+  const [onAir, setOnAir] = useState(false);
+  useEffect(() => {
+    const check = () => setOnAir(liveWindows.some(([s, e]) => Date.now() >= s && Date.now() < e));
+    check();
+    const t = setInterval(check, 30_000);
+    return () => clearInterval(t);
+  }, [liveWindows]);
+  return onAir;
+}
+
 /** instagramUrl 은 서버에서 safeInstagramUrl() 로 검증된 값만 전달된다. */
-export function BottomTabBar({ instagramUrl }: { instagramUrl: string | null }) {
+export function BottomTabBar({ instagramUrl, liveWindows }: { instagramUrl: string | null; liveWindows: [number, number][] }) {
   const pathname = usePathname();
   const [toast, setToast] = useState(false);
+  const onAir = useOnAir(liveWindows);
 
   useEffect(() => {
     if (!toast) return;
@@ -42,9 +55,15 @@ export function BottomTabBar({ instagramUrl }: { instagramUrl: string | null }) 
                   href={href}
                   prefetch
                   aria-current={active ? "page" : undefined}
+                  aria-label={href === "/broadcast" && onAir ? `${label} (지금 방송 중)` : undefined}
                   className={`${itemClass} ${active ? "text-brand" : "text-muted"}`}
                 >
-                  <Icon width={24} height={24} strokeWidth={active ? 2.3 : 1.9} />
+                  <span className="relative">
+                    <Icon width={24} height={24} strokeWidth={active ? 2.3 : 1.9} />
+                    {href === "/broadcast" && onAir && (
+                      <span aria-hidden="true" className="onair-dot absolute -right-1 -top-0.5 size-2.5 rounded-full bg-onair ring-2 ring-white" />
+                    )}
+                  </span>
                   <span>{label}</span>
                 </Link>
               </li>

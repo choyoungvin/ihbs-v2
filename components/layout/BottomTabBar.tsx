@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { HomeIcon, InstagramIcon, MailIcon, MusicIcon, RadioIcon, ExternalIcon } from "@/components/common/Icons";
+import { HomeIcon, InstagramIcon, MailIcon, MusicIcon, RadioIcon } from "@/components/common/Icons";
 
 const TABS = [
   { href: "/", label: "홈", Icon: HomeIcon },
@@ -78,10 +78,7 @@ export function BottomTabBar({ instagramUrl, liveWindows }: { instagramUrl: stri
                 className={`${itemClass} text-muted`}
                 aria-label="방송국 인스타그램 (새 창)"
               >
-                <span className="relative">
-                  <InstagramIcon width={24} height={24} />
-                  <ExternalIcon width={11} height={11} className="absolute -right-2 -top-1" />
-                </span>
+                <InstagramIcon width={24} height={24} />
                 <span>인스타그램</span>
               </a>
             ) : (

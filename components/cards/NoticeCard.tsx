@@ -12,7 +12,7 @@ export function NoticeCard({ notice }: { notice: Notice }) {
           <ChevronRightIcon width={18} height={18} className="rotate-90 transition-transform group-open:-rotate-90" />
         </span>
       </summary>
-      <p className="whitespace-pre-wrap px-4 pb-4 text-caption text-muted">{notice.content}</p>
+      <p className="whitespace-pre-wrap px-4 pb-4 text-[0.9375rem] leading-relaxed text-muted">{notice.content}</p>
     </details>
   );
 }

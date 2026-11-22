@@ -5,6 +5,7 @@ import { Pagination } from "@/components/admin/Pagination";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
 import { parsePage } from "@/lib/admin/pagination";
 import { StatusFilter } from "@/components/admin/StatusFilter";
+import { SubmissionCard } from "@/components/admin/SubmissionCard";
 import { SubmissionControls } from "@/components/admin/SubmissionControls";
 import { SONG_STATUS_LABEL } from "@/lib/admin/submissionLabels";
 import { youtubeSearchUrl } from "@/lib/security/safeExternalUrl";
@@ -39,12 +40,27 @@ export default async function AdminSongRequestsPage({ searchParams }: PageProps<
               </a>
             ),
           },
-          { header: "보낸 사람", wrap: true, cell: (s) => (s.is_anonymous ? "익명" : s.nickname ?? "-") },
-          { header: "메시지", wrap: true, cell: (s) => <LongText text={s.message} />, className: "max-w-sm" },
-          { header: "연락처", wrap: true, cell: (s) => (s.contact_allowed && s.contact_info ? s.contact_info : "-") },
-          { header: "상태", cell: (s) => <span className="font-semibold">{SONG_STATUS_LABEL[s.status]}</span> },
+          { header: "보낸 사람", cell: (s) => (s.is_anonymous ? "익명" : s.nickname ?? "-") },
+          { header: "메시지", wrap: true, cell: (s) => <LongText text={s.message} />, className: "max-w-xs" },
+          { header: "연락처", cell: (s) => (s.contact_allowed && s.contact_info ? s.contact_info : "-") },
         ]}
         actions={(s) => <SubmissionControls id={s.id} status={s.status} labels={SONG_STATUS_LABEL} updateAction={updateSongStatus} deleteAction={deleteSong} />}
+        card={(s) => (
+          <SubmissionCard
+            badge="신청곡"
+            sender={s.is_anonymous ? "익명" : s.nickname ?? "이름 없음"}
+            time={fmt(s.created_at)}
+            heading={
+              <a href={youtubeSearchUrl(s.artist, s.song_title)} target="_blank" rel="noopener noreferrer" className="block">
+                <span className="block text-body font-bold leading-snug wrap-anywhere">{s.song_title}</span>
+                <span className="block text-caption text-muted wrap-anywhere">{s.artist} · 유튜브에서 듣기</span>
+              </a>
+            }
+            text={s.message}
+            contact={s.contact_allowed && s.contact_info ? s.contact_info : null}
+            controls={<SubmissionControls id={s.id} status={s.status} labels={SONG_STATUS_LABEL} updateAction={updateSongStatus} deleteAction={deleteSong} />}
+          />
+        )}
       />
       <Pagination base="/admin/song-requests" params={{ status: filter }} page={songs.page} totalPages={songs.totalPages} />
     </div>

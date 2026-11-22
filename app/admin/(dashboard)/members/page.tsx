@@ -87,8 +87,8 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
   return (
     <div>
       <AdminHeader title="방송국원 관리" description="승인·거절·비활성화·권한 변경·삭제는 최고관리자만 할 수 있고, 모두 감사 로그에 기록돼요." msg={msg} />
-      <nav aria-label="계정 상태" className="-mx-5 mb-4 overflow-x-auto px-5 lg:mx-0 lg:px-0">
-        <ul className="flex gap-2">
+      <nav aria-label="계정 상태" className="mb-4">
+        <ul className="flex flex-wrap gap-2">
           {TABS.map((t) => (
             <li key={t} className="shrink-0">
               <Link

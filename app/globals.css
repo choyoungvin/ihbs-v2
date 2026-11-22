@@ -188,9 +188,9 @@ input[type="time"] {
 }
 input[type="date"],
 input[type="time"] {
-  /* iOS 는 날짜 칸의 line-height 를 무시해서, 위아래 여백으로 48px 안 세로 가운데를 맞춘다 (1 + 11 + 22 + 11 + 1 = 46 + 테두리) */
-  padding-top: 0.6875rem;
-  padding-bottom: 0.6875rem;
+  /* iOS 는 날짜 칸의 line-height 를 무시해서, 위아래 여백으로 48px 안 세로 가운데를 맞춘다 (테두리 1 + 12 + 글자 22 + 12 + 1 = 48) */
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
   line-height: 1.375rem;
 }
 input::-webkit-date-and-time-value {

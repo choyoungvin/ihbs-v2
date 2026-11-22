@@ -8,7 +8,12 @@ export const metadata: Metadata = { title: "방송국원 로그인", robots: { i
 
 export default async function LoginPage({ searchParams }: PageProps<"/admin/login">) {
   const { error } = await searchParams;
-  const notice = error === "blocked" ? "현재 이용할 수 없는 계정입니다. 최고관리자에게 문의해 주세요." : undefined;
+  const notice =
+    error === "blocked"
+      ? "현재 이용할 수 없는 계정입니다. 최고관리자에게 문의해 주세요."
+      : error === "expired"
+        ? "보안을 위해 로그인은 7일 동안 유지돼요. 다시 로그인해 주세요."
+        : undefined;
   return (
     <>
       <h1 className="text-title font-bold">방송국원 로그인</h1>

@@ -7,6 +7,7 @@ export const metadata: Metadata = {
   title: { default: "IHBS", template: "%s | IHBS" },
   description: "인하공업전문대학 교육방송국 IHBS",
   applicationName: "IHBS",
+  manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "IHBS", statusBarStyle: "default" },
   formatDetection: { telephone: false },
   icons: {

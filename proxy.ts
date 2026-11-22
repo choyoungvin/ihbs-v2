@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { isActiveStaff, isSuperAdmin } from "@/lib/auth/permissions";
+import { isSessionExpired } from "@/lib/auth/sessionAge";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { loadSession } from "@/lib/supabase/proxy";
 
@@ -13,6 +14,12 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const s = await loadSession(request);
   const status = s.profile?.status;
+
+  // 마지막 로그인 후 7일이 지나면 이 기기만 로그아웃시키고 다시 로그인하게 한다
+  if (s.user && isSessionExpired(s.user.last_sign_in_at)) {
+    await s.supabase.auth.signOut({ scope: "local" });
+    return GUEST_ONLY.has(path) ? s.response : s.redirect("/admin/login?error=expired");
+  }
 
   if (GUEST_ONLY.has(path)) {
     if (s.user && isActiveStaff(s.profile)) return s.redirect("/admin");

@@ -4,6 +4,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
 import { isActiveStaff, isSuperAdmin } from "./permissions";
+import { isSessionExpired } from "./sessionAge";
 
 export type Viewer = { userId: string; profile: Profile | null };
 
@@ -12,7 +13,8 @@ export async function getViewer(): Promise<Viewer | null> {
   const supabase = await createServerSupabase();
   if (!supabase) return null;
   const { data, error } = await supabase.auth.getUser();
-  if (error || !data.user) return null;
+  // 7일 지난 로그인은 서버 액션·API 에서도 로그아웃 상태로 본다 (화면은 proxy 가 로그인으로 보냄)
+  if (error || !data.user || isSessionExpired(data.user.last_sign_in_at)) return null;
   const { data: profile } = await supabase
     .from("profiles")
     .select("*")

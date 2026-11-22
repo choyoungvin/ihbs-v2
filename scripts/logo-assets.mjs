@@ -40,21 +40,21 @@ for (let y = 0; y < ch; y++)
     for (let c = 0; c < 3; c++) rgba[d + c] = a > 0 ? Math.max(0, Math.min(255, Math.round((data[s + c] - (1 - a) * BG_LEVEL) / a))) : 0;
     rgba[d + 3] = Math.round(a * 255);
   }
-const logoPng = await sharp(rgba, { raw: { width: cw, height: ch, channels: 4 } }).png().toBuffer();
 
-// 화면 로고는 앱 화면(평면·단색)에 맞춰 브랜드 남색 한 가지로 칠한다. 앱 아이콘은 원본 색 그대로.
+// 화면 로고와 아이콘 모두 앱 화면(평면·단색)에 맞춰 브랜드 남색 한 가지로 칠한다.
 const BRAND = [0x23, 0x39, 0x88]; // lib/theme.ts BRAND_PRIMARY 와 같게 유지
 const mono = Buffer.from(rgba);
 for (let i = 0; i < mono.length; i += 4) {
   [mono[i], mono[i + 1], mono[i + 2]] = BRAND;
   if (mono[i + 3] < 64) mono[i + 3] = 0; // 원본의 옅은 반사광·배경 얼룩 제거
 }
-writeFileSync(join(root, "public", "logo.png"), await sharp(mono, { raw: { width: cw, height: ch, channels: 4 } }).png().toBuffer());
+const monoPng = await sharp(mono, { raw: { width: cw, height: ch, channels: 4 } }).png().toBuffer();
+writeFileSync(join(root, "public", "logo.png"), monoPng);
 
 // 3) 아이콘: 흰 바탕 가운데에 로고 (ratio = 로고 가로가 차지하는 비율)
 async function icon(size, ratio) {
   const lw = Math.round(size * ratio);
-  const mark = await sharp(logoPng).resize({ width: lw }).toBuffer();
+  const mark = await sharp(monoPng).resize({ width: lw }).toBuffer();
   return sharp({ create: { width: size, height: size, channels: 4, background: "#ffffff" } })
     .composite([{ input: mark, gravity: "center" }])
     .png()

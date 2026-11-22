@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { ServiceWorkerRegister } from "@/components/layout/ServiceWorkerRegister";
-import { BRAND_PRIMARY } from "@/lib/theme";
+import { BRAND_PRIMARY, ICON_VERSION } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
   icons: {
     // 탭 아이콘: 모서리를 둥글게 깎은 이미지 (홈 화면 아이콘은 manifest 의 네모 아이콘)
-    icon: [{ url: "/icons/favicon.png", sizes: "96x96", type: "image/png" }],
-    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    icon: [{ url: `/icons/favicon.png?v=${ICON_VERSION}`, sizes: "96x96", type: "image/png" }],
+    apple: [{ url: `/icons/apple-touch-icon.png?v=${ICON_VERSION}`, sizes: "180x180", type: "image/png" }],
   },
 };
 

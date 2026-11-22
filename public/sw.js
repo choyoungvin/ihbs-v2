@@ -5,7 +5,7 @@
  * - /admin, /api, 외부(Supabase 등) 요청은 절대 캐시하지 않는다
  * 새 버전 배포 시 아래 CACHE_VERSION 을 올리면 이전 캐시가 정리된다.
  */
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v4";
 // 내 컴퓨터(localhost)에서는 캐시하지 않는다: 개발 서버는 파일 이름이 안 바뀌어 옛 CSS/JS 가 계속 나온다
 const LOCAL = ["localhost", "127.0.0.1", "[::1]"].includes(self.location.hostname);
 const STATIC_CACHE = `ihbs-static-${CACHE_VERSION}`;

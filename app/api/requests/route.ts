@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip");
   if (request.cookies.get(COOLDOWN_COOKIE) || isCoolingDown(ip)) {
-    return fail(429, "조금 전에 보내셨어요. 30초 뒤에 다시 보내 주세요.");
+    return fail(429, `조금 전에 보내셨어요. ${COOLDOWN_MS / 1000}초 뒤에 다시 보내 주세요.`);
   }
 
   if (!(await verifyTurnstile(parsed.data.turnstileToken ?? null, ip))) {

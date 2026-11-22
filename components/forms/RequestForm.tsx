@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Banner } from "@/components/common/Banner";
-import { Button } from "@/components/common/Button";
+import { Button, LinkButton } from "@/components/common/Button";
 import { Card } from "@/components/common/Card";
 import { CheckboxField, TextAreaField, TextField } from "@/components/forms/Field";
 import { Honeypot } from "@/components/forms/Honeypot";
@@ -17,7 +17,6 @@ export function RequestForm({ initialType }: { initialType: SubmissionType }) {
   const [contactAllowed, setContactAllowed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
-  const [formKey, setFormKey] = useState(0);
   const formRef = useRef<HTMLFormElement>(null);
   const isSong = type === "song";
   const fe = result?.fieldErrors ?? {};
@@ -64,22 +63,15 @@ export function RequestForm({ initialType }: { initialType: SubmissionType }) {
         </p>
         <h2 className="text-title font-bold">{SUBMISSION_TYPE_LABEL[type]} 접수 완료!</h2>
         <p className="text-body text-muted">방송국에서 확인 후 방송에 소개할게요.</p>
-        <Button
-          variant="secondary"
-          className="w-full"
-          onClick={() => {
-            setResult(null);
-            setFormKey((k) => k + 1);
-          }}
-        >
-          하나 더 보내기
-        </Button>
+        <LinkButton href="/" variant="secondary" className="w-full">
+          홈으로
+        </LinkButton>
       </Card>
     );
   }
 
   return (
-    <form key={formKey} ref={formRef} onSubmit={onSubmit} className="relative space-y-5" noValidate>
+    <form ref={formRef} onSubmit={onSubmit} className="relative space-y-5" noValidate>
       <fieldset>
         <legend className="mb-2 text-caption font-semibold">무엇을 보낼까요?</legend>
         <div className="flex flex-wrap gap-2">

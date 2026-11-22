@@ -35,7 +35,7 @@
 ### 입력 검증과 스팸 방지
 - [x] 사연/신청곡: Route Handler(`/api/requests`)에서 zod 검증 → 길이, 허용 유형, 동의 필수, 공백만 입력 거부, 본문 16KB 제한
 - [x] honeypot 필드(가입, 사연), Turnstile은 환경변수로 켜고 끔
-- [x] 연속 제출 쿨다운 30초 (쿠키 + 서버 메모리). ⚠️ 서버리스 인스턴스 간 공유되지 않음 → 남용 시 Redis 기반으로 교체 (`lib/security/cooldown.ts`의 shortcut 주석)
+- [x] 연속 제출 쿨다운 10초 (쿠키 + 서버 메모리). ⚠️ 서버리스 인스턴스 간 공유되지 않음 → 남용 시 Redis 기반으로 교체 (`lib/security/cooldown.ts`의 shortcut 주석)
 - [x] 연락처는 선택. 연락 동의를 안 하면 저장하지 않음
 - [x] 사용자 입력은 텍스트로만 렌더링. `dangerouslySetInnerHTML`은 대본 docx 변환 결과 1곳뿐이며 sanitize-html 통과 후 사용(스크립트, 이벤트 핸들러, `javascript:` 링크, 이미지, iframe 제거 — 테스트 있음)
 

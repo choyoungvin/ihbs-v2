@@ -50,18 +50,17 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
           {shown.map(({ date, items }) => {
             const isToday = date === today;
             const title = items.find((i) => i.broadcast_title)?.broadcast_title;
-            const host = items.find((i) => i.host)?.host;
             return (
               <section key={date} aria-label={formatKstDate(date)} className={`rounded-card bg-surface shadow-card ${isToday ? "ring-2 ring-brand/30" : ""}`}>
                 <header className="flex items-start gap-3 border-b border-line px-5 py-4">
                   <div className="min-w-0 flex-1">
                     <h2 className={`text-body font-bold ${isToday ? "text-brand" : ""}`}>{formatKstDate(date)}</h2>
-                    <p className="mt-1 text-caption">
-                      {isToday && <span className="mr-1.5 rounded-full bg-brand px-2 py-0.5 font-semibold text-white">오늘</span>}
-                      {title && <span className="font-semibold">{title} · </span>}
-                      {host && <span className="text-muted">담당 {host} · </span>}
-                      <span className="text-muted">{items.length}곡</span>
-                    </p>
+                    {(isToday || title) && (
+                      <p className="mt-1 text-caption">
+                        {isToday && <span className="mr-1.5 rounded-full bg-brand px-2 py-0.5 font-semibold text-white">오늘</span>}
+                        {title && <span className="font-semibold">{title}</span>}
+                      </p>
+                    )}
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5 [&>form]:flex">
                     <LinkButton href={`/admin/playlists?editDate=${date}`} variant="secondary" size="sm">

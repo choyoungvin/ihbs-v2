@@ -73,7 +73,7 @@ export interface PlaylistItem {
 }
 
 export type StoryCategory = "story" | "congratulation" | "concern" | "report" | "other";
-export type StoryStatus = "pending" | "confirmed" | "aired" | "held";
+export type StoryStatus = "pending" | "confirmed";
 
 export interface Story {
   id: string;
@@ -89,7 +89,7 @@ export interface Story {
   updated_at: string;
 }
 
-export type SongRequestStatus = "pending" | "confirmed" | "selected" | "held";
+export type SongRequestStatus = "pending" | "confirmed";
 
 export interface SongRequest {
   id: string;

@@ -94,7 +94,7 @@ create table if not exists public.stories (
   contact_allowed boolean not null default false,
   contact_info text check (contact_info is null or char_length(contact_info) <= 100),
   privacy_agreed boolean not null check (privacy_agreed = true),
-  status text not null default 'pending' check (status in ('pending', 'confirmed', 'aired', 'held')),
+  status text not null default 'pending' check (status in ('pending', 'confirmed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -109,7 +109,7 @@ create table if not exists public.song_requests (
   contact_allowed boolean not null default false,
   contact_info text check (contact_info is null or char_length(contact_info) <= 100),
   privacy_agreed boolean not null check (privacy_agreed = true),
-  status text not null default 'pending' check (status in ('pending', 'confirmed', 'selected', 'held')),
+  status text not null default 'pending' check (status in ('pending', 'confirmed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

@@ -127,7 +127,7 @@ create table if not exists public.stories (
   contact_allowed boolean not null default false,
   contact_info text check (contact_info is null or char_length(contact_info) <= 100),
   privacy_agreed boolean not null check (privacy_agreed = true),
-  status text not null default 'pending' check (status in ('pending', 'confirmed', 'aired', 'held')),
+  status text not null default 'pending' check (status in ('pending', 'confirmed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -142,7 +142,7 @@ create table if not exists public.song_requests (
   contact_allowed boolean not null default false,
   contact_info text check (contact_info is null or char_length(contact_info) <= 100),
   privacy_agreed boolean not null check (privacy_agreed = true),
-  status text not null default 'pending' check (status in ('pending', 'confirmed', 'selected', 'held')),
+  status text not null default 'pending' check (status in ('pending', 'confirmed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -573,7 +573,21 @@ insert into public.app_settings (key, value, description, is_public) values
 on conflict (key) do nothing;
 ```
 
-## 6. RLS 검증 테스트 (`supabase/tests/rls_test.sql`)
+## 6. `0006_simplify_submission_status.sql`
+
+```sql
+-- 사연·신청곡 상태를 '미확인(pending) / 확인 완료(confirmed)' 두 가지로 줄인다.
+-- 이미 운영 중인 DB 에서 한 번 실행한다 (처음 설치하는 경우 0001 에 이미 반영되어 있어 실행해도 변화 없음).
+update public.stories set status = 'confirmed' where status not in ('pending', 'confirmed');
+update public.song_requests set status = 'confirmed' where status not in ('pending', 'confirmed');
+
+alter table public.stories drop constraint if exists stories_status_check;
+alter table public.stories add constraint stories_status_check check (status in ('pending', 'confirmed'));
+alter table public.song_requests drop constraint if exists song_requests_status_check;
+alter table public.song_requests add constraint song_requests_status_check check (status in ('pending', 'confirmed'));
+```
+
+## 7. RLS 검증 테스트 (`supabase/tests/rls_test.sql`)
 
 마이그레이션을 모두 실행한 뒤 아래 SQL 전체를 실행한다. 마지막이 `rollback` 이라 데이터가 남지 않는다. `ALL RLS TESTS PASSED` 가 보이면 통과, `FAIL: ...` 오류가 나면 해당 항목이 잘못된 것이다.
 
@@ -645,7 +659,7 @@ do $$ begin
   exception when check_violation or insufficient_privilege then null;
   end;
   begin
-    insert into public.stories (category, content, privacy_agreed, status) values ('story', '상태 조작', true, 'aired');
+    insert into public.stories (category, content, privacy_agreed, status) values ('story', '상태 조작', true, 'confirmed');
     raise exception 'FAIL: anon set story status';
   exception when insufficient_privilege then null;
   end;

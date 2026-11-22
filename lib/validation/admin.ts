@@ -149,5 +149,6 @@ export const settingsSchema = z
       ctx.addIssue({ code: "custom", path: ["instagram_url"], message: "https://www.instagram.com/계정 형식의 주소만 입력할 수 있어요." });
   });
 
-export const STORY_STATUSES = ["pending", "confirmed", "aired", "held"] as const;
-export const SONG_STATUSES = ["pending", "confirmed", "selected", "held"] as const;
+// 사연·신청곡 상태는 미확인 / 확인 완료 두 가지만 쓴다
+export const STORY_STATUSES = ["pending", "confirmed"] as const;
+export const SONG_STATUSES = ["pending", "confirmed"] as const;

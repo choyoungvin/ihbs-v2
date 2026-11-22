@@ -5,7 +5,7 @@
 ## 내가 할 일 (사용자가 직접 해야 하는 작업, 순서대로)
 
 1. [ ] **Supabase 프로젝트 생성** (Region: Seoul 권장) — `docs/ADMIN_GUIDE.md` 1절
-2. [ ] **SQL 실행**: SQL Editor에서 `docs/SUPABASE_SCHEMA.md`의 1~5번 블록 순서대로 실행
+2. [ ] **SQL 실행**: SQL Editor에서 `docs/SUPABASE_SCHEMA.md`의 1~6번 블록 순서대로 실행
 3. [ ] **RLS 테스트 실행**: 같은 문서 마지막 SQL → `ALL RLS TESTS PASSED` 확인 (실패 시 `FAIL:` 메시지를 알려 주세요)
 4. [ ] **이메일 확인(Confirm email) 끄기**: Authentication → Sign In / Providers → Email
 5. [ ] **비밀번호 정책·Rate limit·Storage 비공개 확인**: `docs/SECURITY.md` 2절 표

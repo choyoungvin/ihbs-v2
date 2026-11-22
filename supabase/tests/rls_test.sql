@@ -65,7 +65,7 @@ do $$ begin
   exception when check_violation or insufficient_privilege then null;
   end;
   begin
-    insert into public.stories (category, content, privacy_agreed, status) values ('story', '상태 조작', true, 'aired');
+    insert into public.stories (category, content, privacy_agreed, status) values ('story', '상태 조작', true, 'confirmed');
     raise exception 'FAIL: anon set story status';
   exception when insufficient_privilege then null;
   end;

@@ -28,7 +28,7 @@ export default async function AdminDashboardPage() {
   return (
     <div>
       <AutoRefresh nextChangeDelayMs={nextChange ? nextChange - kst.epochMs : null} />
-      <PageHeader title="대시보드" description={`${formatKstDate(kst.date)} · 한국 시간 기준`} />
+      <PageHeader title={`안녕하세요, ${profile.name}님`} description={formatKstDate(kst.date)} />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <Stat label="미확인 사연" value={counts.pendingStories} href="/admin/stories?status=pending" highlight={counts.pendingStories > 0} />

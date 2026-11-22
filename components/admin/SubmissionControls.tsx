@@ -1,12 +1,9 @@
 import { ConfirmButton } from "./ConfirmButton";
 
-// 상태마다 다른 색: 미확인(주황) · 확인 완료(파랑) · 방송 반영/선곡 완료(초록) · 보류(회색)
+// 상태마다 다른 색: 미확인(주황) · 확인 완료(초록)
 const TONE: Record<string, { dot: string; on: string }> = {
   pending: { dot: "bg-warning", on: "bg-warning text-white ring-warning" },
-  confirmed: { dot: "bg-brand", on: "bg-brand text-white ring-brand" },
-  aired: { dot: "bg-success", on: "bg-success text-white ring-success" },
-  selected: { dot: "bg-success", on: "bg-success text-white ring-success" },
-  held: { dot: "bg-muted", on: "bg-muted text-white ring-muted" },
+  confirmed: { dot: "bg-success", on: "bg-success text-white ring-success" },
 };
 
 
@@ -31,7 +28,7 @@ export function SubmissionControls({
         <div role="group" aria-label="상태 변경 (누르면 바로 저장)" className="grid grid-cols-2 gap-2">
           {Object.entries(labels).map(([value, label]) => {
             const current = value === status;
-            const tone = TONE[value] ?? TONE.held;
+            const tone = TONE[value] ?? TONE.confirmed;
             return (
               <button
                 key={value}

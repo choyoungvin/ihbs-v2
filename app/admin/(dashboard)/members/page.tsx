@@ -59,7 +59,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
           <StatusButton id={m.id} status="rejected" label="거절" variant="danger" message={`${who}님의 가입 신청을 거절할까요?`} />
         </>
       );
-    if (self) return <span className="text-caption text-muted">본인 계정</span>;
+    if (self) return <span className="col-span-2 text-caption text-muted">본인 계정</span>;
     return (
       <>
         {m.status === "active" ? (

@@ -177,3 +177,15 @@ body {
   color: var(--brand-primary);
   text-decoration: underline;
 }
+
+/* iOS 사파리: 날짜·시간 입력칸이 width:100% 를 무시하고 카드 밖으로 넘치는 문제 */
+input[type="date"],
+input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  text-align: left;
+}
+input::-webkit-date-and-time-value {
+  text-align: left;
+}

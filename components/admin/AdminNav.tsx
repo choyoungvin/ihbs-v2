@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { CloseIcon, MenuIcon } from "@/components/common/Icons";
 
 const ITEMS = [
   { href: "/admin", label: "대시보드" },
@@ -16,28 +18,102 @@ const ITEMS = [
   { href: "/admin/account", label: "내 계정" },
 ];
 
-export function AdminNav({ isSuperAdmin }: { isSuperAdmin: boolean }) {
+const isActive = (pathname: string, href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
+
+/** PC: 왼쪽 세로 메뉴 / 모바일: 삼선 버튼 → 전체 화면 메뉴 (account: 이름·권한·로그아웃) */
+export function AdminNav({ isSuperAdmin, account }: { isSuperAdmin: boolean; account: ReactNode }) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const items = ITEMS.filter((i) => !i.superOnly || isSuperAdmin);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [open]);
+
   return (
-    <nav aria-label="관리자 메뉴" className="-mx-5 overflow-x-auto px-5 lg:mx-0 lg:overflow-visible lg:px-0">
-      <ul className="flex gap-2 lg:flex-col lg:gap-1">
-        {ITEMS.filter((i) => !i.superOnly || isSuperAdmin).map((item) => {
-          const active = item.href === "/admin" ? pathname === "/admin" : pathname.startsWith(item.href);
-          return (
-            <li key={item.href} className="shrink-0">
-              <Link
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`touch-target flex min-h-11 items-center whitespace-nowrap rounded-control px-4 text-caption font-semibold lg:text-body ${
-                  active ? "bg-brand text-white" : "bg-surface text-muted hover:bg-brand-soft hover:text-brand"
-                }`}
-              >
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <>
+      <nav aria-label="관리자 메뉴" className="hidden lg:mt-4 lg:block">
+        <ul className="flex flex-col gap-1">
+          {items.map((item) => {
+            const active = isActive(pathname, item.href);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-11 items-center rounded-control px-4 text-body font-semibold ${
+                    active ? "bg-brand text-white" : "bg-surface text-muted hover:bg-brand-soft hover:text-brand"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="메뉴 열기"
+        aria-expanded={open}
+        aria-controls="admin-mobile-menu"
+        className="touch-target -mr-2 flex size-11 items-center justify-center rounded-full text-text active:bg-surface lg:hidden"
+      >
+        <MenuIcon width={26} height={26} />
+      </button>
+
+      {open && (
+        <div
+          id="admin-mobile-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label="관리자 메뉴"
+          className="fixed inset-0 z-50 flex flex-col overflow-y-auto bg-background px-5 pb-[calc(var(--safe-bottom)+24px)] pt-[calc(var(--safe-top)+16px)] lg:hidden"
+        >
+          <div className="flex items-center justify-between">
+            <p className="text-body font-bold">메뉴</p>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="메뉴 닫기"
+              autoFocus
+              className="touch-target -mr-2 flex size-11 items-center justify-center rounded-full text-text active:bg-surface"
+            >
+              <CloseIcon width={26} height={26} />
+            </button>
+          </div>
+          <nav aria-label="관리자 메뉴" className="mt-4">
+            <ul className="overflow-hidden rounded-card bg-surface shadow-card">
+              {items.map((item) => {
+                const active = isActive(pathname, item.href);
+                return (
+                  <li key={item.href} className="border-b border-line last:border-0">
+                    <Link
+                      href={item.href}
+                      onClick={() => setOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={`flex min-h-14 items-center justify-between px-5 text-body font-semibold ${active ? "text-brand" : "text-text"}`}
+                    >
+                      {item.label}
+                      {active && <span className="size-2 rounded-full bg-brand" aria-hidden="true" />}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div className="mt-6">{account}</div>
+        </div>
+      )}
+    </>
   );
 }

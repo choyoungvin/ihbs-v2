@@ -43,7 +43,7 @@ export function ResponsiveTable<T extends { id: string }>({
                 ))}
                 {actions && (
                   <td className="w-px px-4 py-3">
-                    <div className="flex justify-end gap-1.5">{actions(r)}</div>
+                    <div className="flex items-center justify-end gap-1.5 [&>form]:flex">{actions(r)}</div>
                   </td>
                 )}
               </tr>
@@ -51,11 +51,11 @@ export function ResponsiveTable<T extends { id: string }>({
           </tbody>
         </table>
       </div>
-      <ul className="space-y-3 lg:hidden">
+      <ul className="space-y-4 lg:hidden">
         {rows.map((r) => (
-          <li key={r.id} className="rounded-card bg-surface p-4 shadow-card">
-            <div className="text-body font-bold">{cardTitle(r)}</div>
-            <dl className="mt-2 space-y-1 text-caption">
+          <li key={r.id} className="rounded-card bg-surface p-5 shadow-card">
+            <div className="text-body font-bold leading-snug">{cardTitle(r)}</div>
+            <dl className="mt-3 space-y-1.5 text-caption">
               {columns
                 .filter((c) => !c.hideOnCard)
                 .map((c) => (
@@ -65,7 +65,12 @@ export function ResponsiveTable<T extends { id: string }>({
                   </div>
                 ))}
             </dl>
-            {actions && <div className="mt-3 flex flex-wrap gap-1.5">{actions(r)}</div>}
+            {/* 모바일 버튼: 두 칸씩 같은 너비·높이로 (form 으로 감싼 버튼도 같은 크기) */}
+            {actions && (
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4 [&>*]:w-full [&_a]:min-h-11 [&_a]:w-full [&_button]:min-h-11 [&_button]:w-full [&>form]:flex">
+                {actions(r)}
+              </div>
+            )}
           </li>
         ))}
       </ul>

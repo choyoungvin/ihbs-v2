@@ -49,26 +49,31 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
             const host = items.find((i) => i.host)?.host;
             return (
               <section key={date} aria-label={formatKstDate(date)} className={`rounded-card bg-surface shadow-card ${isToday ? "ring-2 ring-brand/30" : ""}`}>
-                <header className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line px-4 py-3">
-                  <h2 className={`text-body font-bold ${isToday ? "text-brand" : ""}`}>
-                    {formatKstDate(date)}
-                    {isToday && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-caption text-white">오늘</span>}
-                  </h2>
-                  {title && <span className="text-caption font-semibold">{title}</span>}
-                  {host && <span className="text-caption text-muted">담당 {host}</span>}
-                  <span className="ml-auto text-caption text-muted">{items.length}곡</span>
+                <header className="border-b border-line px-5 py-4">
+                  <div className="flex items-center gap-2">
+                    <h2 className={`text-body font-bold ${isToday ? "text-brand" : ""}`}>{formatKstDate(date)}</h2>
+                    {isToday && <span className="rounded-full bg-brand px-2 py-0.5 text-caption font-semibold text-white">오늘</span>}
+                    <span className="ml-auto text-caption text-muted">{items.length}곡</span>
+                  </div>
+                  {(title || host) && (
+                    <p className="mt-1 text-caption">
+                      {title && <span className="font-semibold">{title}</span>}
+                      {title && host && <span className="text-muted"> · </span>}
+                      {host && <span className="text-muted">담당 {host}</span>}
+                    </p>
+                  )}
                 </header>
                 <ol className="divide-y divide-line">
                   {items.map((p) => (
-                    <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
+                    <li key={p.id} className="flex items-center gap-3 px-5 py-3.5">
                       <span className="w-5 shrink-0 text-center text-caption text-muted">{p.display_order}</span>
                       <div className="min-w-0 flex-1">
-                        <a href={playlistSongUrl(p)} target="_blank" rel="noopener noreferrer" className="font-semibold wrap-anywhere underline-offset-2 hover:underline">
+                        <a href={playlistSongUrl(p)} target="_blank" rel="noopener noreferrer" className="block font-semibold leading-snug wrap-anywhere underline-offset-2 hover:underline">
                           {p.song_title} - {p.artist}
                         </a>
-                        <span className="ml-2 whitespace-nowrap text-caption text-muted">{p.external_url ? "직접 링크" : "유튜브 검색"}</span>
+                        <span className="mt-0.5 block text-caption text-muted">{p.external_url ? "직접 링크" : "유튜브 검색"}</span>
                       </div>
-                      <div className="flex shrink-0 gap-1.5">
+                      <div className="flex shrink-0 items-center gap-1.5 [&>form]:flex">
                         <LinkButton href={`/admin/playlists?edit=${p.id}`} variant="secondary" size="sm">
                           수정
                         </LinkButton>

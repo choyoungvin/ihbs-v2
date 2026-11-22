@@ -69,9 +69,9 @@ export default async function AdminPlaylistsPage({ searchParams }: PageProps<"/a
                       <span className="w-5 shrink-0 text-center text-caption text-muted">{p.display_order}</span>
                       <div className="min-w-0 flex-1">
                         <a href={playlistSongUrl(p)} target="_blank" rel="noopener noreferrer" className="block font-semibold leading-snug wrap-anywhere underline-offset-2 hover:underline">
-                          {p.song_title} - {p.artist}
+                          {p.song_title}
                         </a>
-                        <span className="mt-0.5 block text-caption text-muted">{p.external_url ? "직접 링크" : "유튜브 검색"}</span>
+                        <span className="mt-0.5 block text-caption text-muted wrap-anywhere">{p.artist}</span>
                       </div>
                       <div className="flex shrink-0 items-center gap-1.5 [&>form]:flex">
                         <LinkButton href={`/admin/playlists?edit=${p.id}`} variant="secondary" size="sm">

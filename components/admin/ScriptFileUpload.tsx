@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
 import { SCRIPT_FILE_TYPES, extensionOf, validateScriptFile } from "@/lib/scripts/fileTypes";
-import { inputClass } from "@/components/forms/Field";
+import { pickerClass } from "./NoticeAttachmentsUpload";
 import { FileTextIcon } from "@/components/common/Icons";
 
 /**
@@ -38,7 +38,7 @@ export function ScriptFileUpload({ initialPath, initialName, error }: { initialP
     });
     if (upErr) console.error("[scripts] upload failed", upErr.message);
     setBusy(false);
-    if (upErr) return setStatus({ tone: "error", text: "업로드하지 못했어요. 파일 형식과 용량(10MB 이하)을 확인해 주세요." });
+    if (upErr) return setStatus({ tone: "error", text: "업로드하지 못했어요. 파일 형식과 용량(20MB 이하)을 확인해 주세요." });
     setPath(storedName);
     setName(file.name.slice(0, 200));
     setStatus({ tone: "info", text: "업로드 완료! 아래 '저장'을 눌러야 반영돼요." });
@@ -47,30 +47,35 @@ export function ScriptFileUpload({ initialPath, initialName, error }: { initialP
   return (
     <div className="space-y-2">
       <label htmlFor="script-file" className="block text-caption font-semibold">
-        대본 파일 <span className="font-normal text-muted">(선택 · PDF, 워드, 한글, 텍스트 · 10MB 이하)</span>
+        대본 파일 <span className="font-normal text-muted">(선택 · PDF, 워드, 한글, 텍스트 · 20MB 이하)</span>
       </label>
       {/* accept 로 확장자를 제한하면 한컴오피스가 없는 Mac·아이폰에서 .hwp 가 회색으로 막혀 선택이 안 된다 → 고른 뒤 검사 */}
       {/* 파일이 들어가 있으면 선택 칸은 숨기고 파일 카드만 크게 보여 준다 ('바꾸기'가 같은 선택 칸을 연다) */}
-      <input id="script-file" type="file" onChange={onChange} disabled={busy} className={path ? "sr-only" : `${inputClass} py-2.5`} />
+      <input id="script-file" type="file" onChange={onChange} disabled={busy} className="peer sr-only" />
+      {!path && (
+        <label htmlFor="script-file" className={pickerClass}>
+          {busy ? "업로드 중…" : "+ 파일 선택"}
+        </label>
+      )}
       <input type="hidden" name="file_path" value={path} />
       <input type="hidden" name="file_name" value={name} />
       {path && (
-        <div className="space-y-3 rounded-control bg-brand-soft p-3 ring-1 ring-brand/40">
-          <div className="flex items-center gap-3">
-            <span aria-hidden="true" className="flex size-11 shrink-0 flex-col items-center justify-center rounded-control bg-brand text-white">
-              <FileTextIcon width={18} height={18} />
+        <div className="space-y-2 rounded-control bg-brand-soft p-2.5 ring-1 ring-brand/40">
+          <div className="flex items-center gap-2.5">
+            <span aria-hidden="true" className="flex size-9 shrink-0 flex-col items-center justify-center rounded-md bg-brand text-white">
+              <FileTextIcon width={15} height={15} />
               <span className="mt-0.5 text-[9px] font-bold uppercase leading-none">{(name || path).split(".").pop()}</span>
             </span>
             <span className="min-w-0 flex-1">
-              <span className="line-clamp-2 text-body font-semibold leading-snug wrap-anywhere">{name || path}</span>
+              <span className="line-clamp-2 text-caption font-semibold leading-snug wrap-anywhere">{name || path}</span>
               <span className="whitespace-nowrap text-caption font-semibold text-success">✓ 파일 1개 첨부됨</span>
             </span>
           </div>
           <div className="grid grid-cols-2 gap-2">
-            <label htmlFor="script-file" className="flex min-h-10 cursor-pointer items-center justify-center rounded-control bg-surface text-caption font-semibold text-brand ring-1 ring-line">
+            <label htmlFor="script-file" className="flex min-h-9 cursor-pointer items-center justify-center rounded-control bg-surface text-caption font-semibold text-brand ring-1 ring-line">
               다른 파일로 바꾸기
             </label>
-            <button type="button" className="min-h-10 rounded-control bg-surface text-caption font-semibold text-danger ring-1 ring-line" onClick={() => { setPath(""); setName(""); setStatus(null); }}>
+            <button type="button" className="min-h-9 rounded-control bg-surface text-caption font-semibold text-danger ring-1 ring-line" onClick={() => { setPath(""); setName(""); setStatus(null); }}>
               파일 빼기
             </button>
           </div>

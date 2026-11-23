@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
-import { inputClass } from "@/components/forms/Field";
 import {
   MAX_NOTICE_FILES,
   NOTICE_FILE_BUCKET,
@@ -12,6 +11,10 @@ import {
   validateNoticeFile,
   type NoticeAttachment,
 } from "@/lib/notices/attachments";
+
+/** 파일 선택 칸: 점선 테두리 버튼 (기본 '파일 선택 / 선택된 파일 없음' 대신) */
+export const pickerClass =
+  "flex min-h-11 cursor-pointer items-center justify-center rounded-control border border-dashed border-brand/50 bg-surface text-caption font-semibold text-brand transition hover:bg-brand-soft peer-focus-visible:ring-2 peer-focus-visible:ring-brand";
 
 /** 공지 첨부파일: 비공개 버킷에 바로 올리고(무작위 이름), 목록은 숨은 칸(JSON)으로 저장 시 함께 보낸다 */
 export function NoticeAttachmentsUpload({ initial }: { initial: NoticeAttachment[] }) {
@@ -43,7 +46,7 @@ export function NoticeAttachmentsUpload({ initial }: { initial: NoticeAttachment
         console.error("[notices] upload failed", error.message);
         setFiles((prev) => [...prev, ...added]);
         setBusy(false);
-        return setStatus({ tone: "error", text: `${f.name}: 업로드하지 못했어요. 형식과 용량(10MB 이하)을 확인해 주세요.` });
+        return setStatus({ tone: "error", text: `${f.name}: 업로드하지 못했어요. 형식과 용량(20MB 이하)을 확인해 주세요.` });
       }
       added.push({ path, name: f.name.normalize("NFC").slice(0, 200), size: f.size });
     }
@@ -55,30 +58,35 @@ export function NoticeAttachmentsUpload({ initial }: { initial: NoticeAttachment
   return (
     <div className="space-y-2">
       <label htmlFor="notice-files" className="block text-caption font-semibold">
-        첨부파일 <span className="font-normal text-muted">(선택 · 이미지, PDF, 워드, 엑셀, 한글 등 · 파일당 10MB, 최대 {MAX_NOTICE_FILES}개)</span>
+        첨부파일 <span className="font-normal text-muted">(선택 · 이미지, PDF, 워드, 엑셀, 한글 등 · 파일당 20MB, 최대 {MAX_NOTICE_FILES}개)</span>
       </label>
       {/* accept 를 쓰면 한컴오피스 없는 기기에서 .hwp 가 막혀서 고른 뒤 검사한다 */}
-      <input id="notice-files" type="file" multiple onChange={onChange} disabled={busy || files.length >= MAX_NOTICE_FILES} className={`${inputClass} py-2.5`} />
+      <input id="notice-files" type="file" multiple onChange={onChange} disabled={busy || files.length >= MAX_NOTICE_FILES} className="peer sr-only" />
+      {files.length < MAX_NOTICE_FILES && (
+        <label htmlFor="notice-files" className={pickerClass}>
+          {busy ? "업로드 중…" : files.length ? `+ 파일 더 추가 (${files.length}/${MAX_NOTICE_FILES})` : "+ 파일 선택"}
+        </label>
+      )}
       <input type="hidden" name="attachments" value={JSON.stringify(files)} />
       {initial.length > 0 && <input type="hidden" name="had_attachments" value="1" />}
       {files.length > 0 && (
         // 들어가 있는 파일은 남색 카드로 확실히 구분 (대본 파일 카드와 같은 모양)
-        <div className="rounded-control bg-brand-soft p-2 ring-1 ring-brand/40">
-          <p className="px-1.5 pb-2 pt-1 text-caption font-semibold text-success">✓ 첨부된 파일 {files.length}개</p>
-          <ul className="space-y-1.5">
+        <div className="rounded-control bg-brand-soft p-1.5 ring-1 ring-brand/40">
+          <p className="px-1.5 pb-1.5 pt-0.5 text-caption font-semibold text-success">✓ 첨부된 파일 {files.length}개</p>
+          <ul className="space-y-1">
             {files.map((f) => (
-              <li key={f.path} className="flex items-center gap-3 rounded-control bg-surface p-2.5 ring-1 ring-line">
-                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-control bg-brand text-[10px] font-bold uppercase text-white">
+              <li key={f.path} className="flex items-center gap-2.5 rounded-control bg-surface px-2 py-1.5 ring-1 ring-line">
+                <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-md bg-brand text-[9px] font-bold uppercase text-white">
                   {f.name.split(".").pop()?.slice(0, 4)}
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-caption font-semibold">{f.name}</span>
-                  <span className="text-caption tabular-nums text-muted">{formatBytes(f.size)}</span>
+                <span className="min-w-0 flex-1 text-caption leading-tight">
+                  <span className="block truncate font-semibold">{f.name}</span>
+                  <span className="text-[11px] tabular-nums text-muted">{formatBytes(f.size)}</span>
                 </span>
                 <button
                   type="button"
                   aria-label={`${f.name} 빼기`}
-                  className="shrink-0 rounded-full px-3 py-1.5 text-caption font-semibold text-danger ring-1 ring-line"
+                  className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold text-danger ring-1 ring-line"
                   onClick={() => setFiles((prev) => prev.filter((x) => x.path !== f.path))}
                 >
                   빼기

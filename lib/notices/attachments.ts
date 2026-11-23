@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const NOTICE_FILE_BUCKET = "notice-files";
 export const MAX_NOTICE_FILES = 5;
-export const MAX_NOTICE_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_NOTICE_FILE_BYTES = 20 * 1024 * 1024; // 버킷 설정(0009)과 같게
 
 /** 확장자 → 저장할 MIME, 학생 화면에서 여는 방식 (image: 본문에 바로, view: 브라우저 새 탭, download: 원래 이름으로 내려받기) */
 const TYPES = {
@@ -39,7 +39,7 @@ export const noticeFileOpen = (path: string) => TYPES[noticeFileExt(path) ?? "cs
 export function validateNoticeFile(file: { name: string; size: number }): string | null {
   if (!noticeFileExt(file.name)) return "이미지(jpg, png, gif, webp), PDF, 워드, 엑셀, 파워포인트, 한글, 텍스트 파일만 올릴 수 있어요.";
   if (file.size <= 0) return "빈 파일은 올릴 수 없어요.";
-  if (file.size > MAX_NOTICE_FILE_BYTES) return "파일 하나당 10MB 이하만 올릴 수 있어요.";
+  if (file.size > MAX_NOTICE_FILE_BYTES) return "파일 하나당 20MB 이하만 올릴 수 있어요.";
   return null;
 }
 

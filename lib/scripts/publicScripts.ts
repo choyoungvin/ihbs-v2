@@ -102,7 +102,7 @@ export async function createVisibleScriptFileUrl(id: string, download: boolean, 
 }
 
 /** 웹 표시용 변환 상한 (너무 큰 파일로 서버가 느려지는 것 방지) */
-const MAX_RENDER_BYTES = 5 * 1024 * 1024;
+const MAX_RENDER_BYTES = 20 * 1024 * 1024;
 
 /** docx → sanitize 된 HTML, txt·pdf·hwp·hwpx → 본문 글자. 실패하면 null (다운로드로 대신) */
 export async function renderVisibleScriptFile(

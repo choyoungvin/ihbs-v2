@@ -1,6 +1,6 @@
 import type { ScriptFileType } from "@/types/database";
 
-export const MAX_SCRIPT_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_SCRIPT_FILE_BYTES = 20 * 1024 * 1024; // 버킷 설정(0009)과 같게
 
 /**
  * 확장자별 허용 MIME. 한글(hwp/hwpx)은 기기·한컴 설치 여부에 따라 브라우저가 주는 MIME 이 제각각이라
@@ -37,7 +37,7 @@ export function validateScriptFile(file: { name: string; type: string; size: num
   const mimes = SCRIPT_FILE_TYPES[ext].mimes;
   if (mimes && !mimes.includes(file.type)) return "파일 형식이 확장자와 맞지 않아요. 파일을 다시 저장해서 올려 주세요.";
   if (file.size <= 0) return "빈 파일은 올릴 수 없어요.";
-  if (file.size > MAX_SCRIPT_FILE_BYTES) return "파일 용량은 10MB 이하만 올릴 수 있어요.";
+  if (file.size > MAX_SCRIPT_FILE_BYTES) return "파일 용량은 20MB 이하만 올릴 수 있어요.";
   return null;
 }
 

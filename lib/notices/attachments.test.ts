@@ -8,7 +8,7 @@ describe("notice attachments", () => {
     expect(validateNoticeFile({ name: "표.XLSX", size: 10 })).toBeNull();
     expect(validateNoticeFile({ name: "공지.hwp", size: 10 })).toBeNull();
     expect(validateNoticeFile({ name: "a.exe", size: 10 })).not.toBeNull();
-    expect(validateNoticeFile({ name: "a.png", size: 11 * 1024 * 1024 })).not.toBeNull();
+    expect(validateNoticeFile({ name: "a.png", size: 21 * 1024 * 1024 })).not.toBeNull();
   });
   it("여는 방식", () => {
     expect(noticeFileOpen(`${id}.png`)).toBe("image");

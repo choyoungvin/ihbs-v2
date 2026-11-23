@@ -62,7 +62,7 @@ export function ScriptFileUpload({ initialPath, initialName, error }: { initialP
       )}
       {status && <p className={`text-caption ${status.tone === "error" ? "text-danger" : "text-muted"}`} role={status.tone === "error" ? "alert" : "status"}>{status.text}</p>}
       {error && <p className="text-caption text-danger" role="alert">{error}</p>}
-      <p className="text-caption text-muted">한글(hwp, hwpx) 파일은 학생 화면에서 다운로드로만 제공돼요. 가능하면 PDF 또는 워드로 변환해서 올려주세요.</p>
+      <p className="text-caption text-muted">한글·PDF는 학생 화면에 글자(본문)만 보여 주고, 원본은 내려받기로 제공돼요. 표·그림이 중요하면 워드로 올려 주세요.</p>
     </div>
   );
 }

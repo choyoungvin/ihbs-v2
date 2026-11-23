@@ -14,7 +14,7 @@ export default async function ScriptDetailPage({ params }: PageProps<"/scripts/[
   const script = await getVisibleScript(id);
   if (!script) notFound();
 
-  const rendered = script.file_type === "docx" || script.file_type === "txt" ? await renderVisibleScriptFile(id) : null;
+  const rendered = script.file_type ? await renderVisibleScriptFile(id) : null;
   const fileUrl = `/api/scripts/${script.id}/file`;
 
   return (
@@ -36,14 +36,6 @@ export default async function ScriptDetailPage({ params }: PageProps<"/scripts/[
         </Card>
       )}
 
-      {script.file_type === "pdf" && (
-        <div className="space-y-3">
-          <iframe src={fileUrl} title={`${script.title} PDF`} className="h-[70dvh] w-full rounded-card border border-line bg-surface" />
-          <a href={fileUrl} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "w-full")}>
-            PDF 새 창에서 열기
-          </a>
-        </div>
-      )}
 
       {rendered?.kind === "html" && (
         <Card>
@@ -57,14 +49,22 @@ export default async function ScriptDetailPage({ params }: PageProps<"/scripts/[
         </Card>
       )}
 
-      {script.file_type && (script.file_type === "hwp" || script.file_type === "hwpx" || ((script.file_type === "docx" || script.file_type === "txt") && !rendered)) && (
+      {script.file_type && (
         <Card className="space-y-3 text-center">
-          <p className="text-body text-muted">
-            {script.file_type === "hwp" || script.file_type === "hwpx" ? "한글 파일은 웹에서 바로 볼 수 없어요. 내려받아 확인해 주세요." : "파일을 웹에서 표시하지 못했어요. 내려받아 확인해 주세요."}
-          </p>
-          <a href={`${fileUrl}?download=1`} className={buttonClass("primary", "w-full")}>
-            대본 파일 다운로드
-          </a>
+          {!rendered && (
+            <p className="text-body text-muted">
+              {script.file_type === "pdf" ? "이 PDF는 글자를 읽을 수 없어 원본으로 열어야 해요." : "파일을 웹에서 표시하지 못했어요. 내려받아 확인해 주세요."}
+            </p>
+          )}
+          {script.file_type === "pdf" ? (
+            <a href={fileUrl} target="_blank" rel="noopener noreferrer" className={buttonClass(rendered ? "secondary" : "primary", "w-full")}>
+              원본 PDF 열기
+            </a>
+          ) : (
+            <a href={`${fileUrl}?download=1`} className={buttonClass(rendered ? "secondary" : "primary", "w-full")}>
+              원본 파일 내려받기
+            </a>
+          )}
         </Card>
       )}
 

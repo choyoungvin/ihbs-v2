@@ -1,5 +1,6 @@
 import "server-only";
 import mammoth from "mammoth";
+import { hwpText, hwpxText, pdfText } from "./extractText";
 import { isScriptVisible } from "@/lib/broadcast/resolveStatus";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { sanitizeScriptHtml } from "./sanitize";
@@ -102,19 +103,24 @@ export async function createVisibleScriptFileUrl(id: string, download: boolean, 
 /** 웹 표시용 변환 상한 (너무 큰 파일로 서버가 느려지는 것 방지) */
 const MAX_RENDER_BYTES = 5 * 1024 * 1024;
 
-/** docx → sanitize 된 HTML, txt → 텍스트. 그 외 형식/실패는 null */
+/** docx → sanitize 된 HTML, txt·pdf·hwp·hwpx → 본문 글자. 실패하면 null (다운로드로 대신) */
 export async function renderVisibleScriptFile(
   id: string,
   now: Date = new Date(),
 ): Promise<{ kind: "html"; html: string } | { kind: "text"; text: string } | null> {
   const row = await getVisibleScriptRow(id, now);
   const s = row?.script;
-  if (!s?.file_path || (s.file_type !== "docx" && s.file_type !== "txt")) return null;
+  if (!s?.file_path || !s.file_type) return null;
   const admin = createAdminSupabase()!;
   const { data, error } = await admin.storage.from(BUCKET).download(s.file_path);
   if (error || !data || data.size > MAX_RENDER_BYTES) return null;
   try {
     if (s.file_type === "txt") return { kind: "text", text: await data.text() };
+    if (s.file_type !== "docx") {
+      const buf = Buffer.from(await data.arrayBuffer());
+      const text = s.file_type === "pdf" ? await pdfText(buf) : s.file_type === "hwp" ? hwpText(buf) : await hwpxText(buf);
+      return text ? { kind: "text", text } : null;
+    }
     const { value } = await mammoth.convertToHtml({ buffer: Buffer.from(await data.arrayBuffer()) });
     return { kind: "html", html: sanitizeScriptHtml(value) };
   } catch {

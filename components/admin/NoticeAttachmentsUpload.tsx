@@ -62,17 +62,31 @@ export function NoticeAttachmentsUpload({ initial }: { initial: NoticeAttachment
       <input type="hidden" name="attachments" value={JSON.stringify(files)} />
       {initial.length > 0 && <input type="hidden" name="had_attachments" value="1" />}
       {files.length > 0 && (
-        <ul className="divide-y divide-line rounded-control ring-1 ring-line">
-          {files.map((f) => (
-            <li key={f.path} className="flex items-center gap-2 px-3 py-2 text-caption">
-              <span className="min-w-0 flex-1 truncate">📎 {f.name}</span>
-              <span className="shrink-0 font-mono text-muted">{formatBytes(f.size)}</span>
-              <button type="button" className="shrink-0 font-semibold text-danger underline" onClick={() => setFiles((prev) => prev.filter((x) => x.path !== f.path))}>
-                빼기
-              </button>
-            </li>
-          ))}
-        </ul>
+        // 들어가 있는 파일은 남색 카드로 확실히 구분 (대본 파일 카드와 같은 모양)
+        <div className="rounded-control bg-brand-soft p-2 ring-1 ring-brand/40">
+          <p className="px-1.5 pb-2 pt-1 text-caption font-semibold text-success">✓ 첨부된 파일 {files.length}개</p>
+          <ul className="space-y-1.5">
+            {files.map((f) => (
+              <li key={f.path} className="flex items-center gap-3 rounded-control bg-surface p-2.5 ring-1 ring-line">
+                <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-control bg-brand text-[10px] font-bold uppercase text-white">
+                  {f.name.split(".").pop()?.slice(0, 4)}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-caption font-semibold">{f.name}</span>
+                  <span className="text-caption tabular-nums text-muted">{formatBytes(f.size)}</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label={`${f.name} 빼기`}
+                  className="shrink-0 rounded-full px-3 py-1.5 text-caption font-semibold text-danger ring-1 ring-line"
+                  onClick={() => setFiles((prev) => prev.filter((x) => x.path !== f.path))}
+                >
+                  빼기
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {status && <p className={`text-caption ${status.tone === "error" ? "text-danger" : "text-muted"}`} role={status.tone === "error" ? "alert" : "status"}>{status.text}</p>}
       <p className="text-caption text-muted">이미지는 공지 본문 아래에 바로 보이고, PDF는 브라우저에서 열려요. 엑셀·한글·워드는 원래 파일 이름으로 내려받아져요.</p>

@@ -124,7 +124,7 @@ export const playlistSchema = z
 export const noticeSchema = z.object({
   title: req(100, "제목"),
   content: req(5000, "내용"),
-  category: opt(30, "카테고리"),
+  category: opt(30, "분류"),
   author: opt(50, "작성자"),
   is_public: z.boolean(),
 });

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DownloadIcon, ExternalIcon } from "@/components/common/Icons";
 import { formatBytes, noticeFileOpen } from "@/lib/notices/attachments";
+import { categoryTone } from "@/lib/notices/categories";
 import { getPublicNotice } from "@/lib/supabase/queries";
 import { formatKstDotDate } from "@/lib/time/kst";
 
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps<"/notices/[id]">): Promise<Metadata> {
   const n = await getPublicNotice((await params).id);
-  return { title: n?.title ?? "공지 · 안내" };
+  return { title: n?.title ?? "공지사항" };
 }
 
 export default async function NoticeDetailPage({ params }: PageProps<"/notices/[id]">) {
@@ -29,8 +30,8 @@ export default async function NoticeDetailPage({ params }: PageProps<"/notices/[
       </Link>
       <article className="rounded-card bg-surface shadow-card">
         <header className="border-b border-line px-5 py-4">
-          {n.category && <p className="text-caption font-semibold text-brand">{n.category}</p>}
-          <h1 className="mt-0.5 text-title font-bold leading-snug">{n.title}</h1>
+          {n.category && <span className={`inline-block rounded px-1.5 py-px text-caption font-semibold ${categoryTone(n.category)}`}>{n.category}</span>}
+          <h1 className="mt-1 text-title font-bold leading-snug">{n.title}</h1>
           <p className="mt-1.5 text-caption tabular-nums text-muted">{formatKstDotDate(n.created_at)}</p>
         </header>
         <div className="space-y-4 px-5 py-5">

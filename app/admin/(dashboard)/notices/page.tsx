@@ -29,7 +29,7 @@ export default async function AdminNoticesPage({
     <div>
       <AdminHeader
         eyebrow="Notice"
-        title="공지 · 안내"
+        title="공지사항"
         description={regular ? undefined : "공지 작성·수정은 정국원부터 할 수 있어요."}
         action={
           formOpen || !regular ? undefined : (
@@ -62,7 +62,7 @@ export default async function AdminNoticesPage({
                 cell: (n) => <span className="font-semibold">{n.title}</span>,
                 hideOnCard: true,
               },
-              { header: "카테고리", cell: (n) => n.category ?? "-" },
+              { header: "분류", cell: (n) => n.category ?? "-" },
               {
                 header: "공개",
                 cell: (n) =>

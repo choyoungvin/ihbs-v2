@@ -1,7 +1,8 @@
 "use client";
 
 import { saveNotice } from "@/app/admin/(dashboard)/notices/actions";
-import { CheckboxField, TextAreaField, TextField } from "@/components/forms/Field";
+import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/forms/Field";
+import { NOTICE_CATEGORIES } from "@/lib/notices/categories";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { useNoResetAction } from "@/components/forms/useNoResetAction";
 import type { Notice } from "@/types/database";
@@ -22,7 +23,16 @@ export function NoticeForm({ notice }: { notice?: Notice | null }) {
         <TextField label="제목" name="title" defaultValue={n?.title} required maxLength={100} error={fe.title} />
       </div>
       <div className="sm:col-span-2">
-        <TextField label="카테고리" name="category" defaultValue={n?.category ?? ""} optional maxLength={30} placeholder="예: 안내, 모집, 휴방" error={fe.category} />
+        <SelectField label="분류" name="category" defaultValue={n?.category ?? "안내"} optional error={fe.category}>
+          <option value="">없음</option>
+          {NOTICE_CATEGORIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+          {/* 예전에 직접 적은 분류는 그대로 고를 수 있게 남겨 둔다 */}
+          {n?.category && !(NOTICE_CATEGORIES as readonly string[]).includes(n.category) && <option value={n.category}>{n.category}</option>}
+        </SelectField>
       </div>
       <div className="sm:col-span-2">
         <TextAreaField label="내용" name="content" defaultValue={n?.content} required maxLength={5000} rows={6} error={fe.content} />

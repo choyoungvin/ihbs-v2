@@ -7,9 +7,10 @@ import { parsePage } from "@/lib/admin/pagination";
 import { getPublicNoticePage } from "@/lib/supabase/queries";
 import { formatKstDotDate } from "@/lib/time/kst";
 import { noticeFileOpen } from "@/lib/notices/attachments";
+import { categoryTone } from "@/lib/notices/categories";
 import type { Notice } from "@/types/database";
 
-export const metadata: Metadata = { title: "공지 · 안내" };
+export const metadata: Metadata = { title: "공지사항" };
 export const dynamic = "force-dynamic";
 
 const NOTICE_PAGE_SIZE = 10;
@@ -21,7 +22,7 @@ export default async function NoticesPage({ searchParams }: PageProps<"/notices"
   const { rows, total, totalPages } = await getPublicNoticePage(page);
   return (
     <div>
-      <PageHeader eyebrow="Notice" title="공지 · 안내" />
+      <PageHeader eyebrow="Notice" title="공지사항" />
       {rows.length === 0 ? (
         <EmptyState title="등록된 공지가 없어요" />
       ) : (
@@ -38,7 +39,7 @@ export default async function NoticesPage({ searchParams }: PageProps<"/notices"
                   <span className="text-center text-caption tabular-nums text-muted">{total - (page - 1) * NOTICE_PAGE_SIZE - i}</span>
                   <span className="min-w-0">
                     <span className="line-clamp-2 text-[0.9375rem] font-semibold leading-snug">
-                      {n.category && <span className="mr-1.5 text-brand">[{n.category}]</span>}
+                      {n.category && <span className={`mr-1.5 inline-block rounded px-1.5 py-px align-[1px] text-caption font-semibold ${categoryTone(n.category)}`}>{n.category}</span>}
                       {n.title}
                     </span>
                     {docCount(n) > 0 && <span className="mt-0.5 block text-caption text-muted">첨부 {docCount(n)}</span>}

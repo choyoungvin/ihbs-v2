@@ -10,7 +10,7 @@ const TABS = [
   { href: "/broadcast", label: "방송", Icon: RadioIcon },
   { href: "/request", label: "사연·신청곡", Icon: MailIcon },
   { href: "/playlist", label: "플레이리스트", Icon: ListIcon },
-  { href: "/notices", label: "공지·안내", Icon: MegaphoneIcon },
+  { href: "/notices", label: "공지", Icon: MegaphoneIcon },
 ] as const;
 
 function isActive(pathname: string, href: string) {

@@ -9,15 +9,19 @@ import { Pagination } from "@/components/admin/Pagination";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
 import { parsePage } from "@/lib/admin/pagination";
 import { SectionTitle } from "@/components/common/PageHeader";
-import { ROLE_LABEL, STATUS_LABEL } from "@/lib/auth/permissions";
+import { ROLE_LABEL } from "@/lib/auth/permissions";
 import { requireSuperAdminPage } from "@/lib/auth/session";
-import { listAuditLogs, listMembers } from "@/lib/supabase/adminQueries";
-import type { AccountStatus, Profile } from "@/types/database";
-import { resetMemberPassword, setMemberRole, setMemberStatus } from "./actions";
+import { listAuditLogs, listMembers, REGULAR, TRAINEE, type MemberTab } from "@/lib/supabase/adminQueries";
+import type { Profile } from "@/types/database";
+import { approveMember, resetMemberPassword, setMemberPosition, setMemberRole } from "./actions";
 
 export const metadata: Metadata = { title: "방송국원 관리" };
 
-const TABS: AccountStatus[] = ["pending", "active", "inactive", "rejected"];
+const TABS: { key: MemberTab; label: string }[] = [
+  { key: "pending", label: "승인 대기" },
+  { key: "regular", label: REGULAR },
+  { key: "trainee", label: TRAINEE },
+];
 const ACTION_LABEL: Record<string, string> = {
   "member.approve": "승인",
   "member.reject": "거절",
@@ -25,17 +29,18 @@ const ACTION_LABEL: Record<string, string> = {
   "member.activate": "활성화",
   "member.status": "상태 변경",
   "member.role": "권한 변경",
+  "member.position": "정국원·수습 변경",
   "member.delete": "삭제",
   "member.password_reset": "비밀번호 초기화",
   "member.profile": "이름·부서 수정",
 };
 const fmt = (iso: string | null) => (iso ? new Date(iso).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", dateStyle: "medium", timeStyle: "short" }) : "-");
 
-function StatusButton({ id, status, label, message, variant = "secondary" }: { id: string; status: AccountStatus; label: string; message: string; variant?: "primary" | "secondary" | "danger" }) {
+function ActionButton({ action, id, name, value, label, message, variant = "secondary" }: { action: (f: FormData) => Promise<void>; id: string; name?: string; value?: string; label: string; message: string; variant?: "primary" | "secondary" | "danger" }) {
   return (
-    <form action={setMemberStatus}>
+    <form action={action}>
       <input type="hidden" name="id" value={id} />
-      <input type="hidden" name="status" value={status} />
+      {name && <input type="hidden" name={name} value={value} />}
       <ConfirmButton message={message} variant={variant}>
         {label}
       </ConfirmButton>
@@ -46,7 +51,8 @@ function StatusButton({ id, status, label, message, variant = "secondary" }: { i
 export default async function MembersPage({ searchParams }: PageProps<"/admin/members">) {
   const me = await requireSuperAdminPage();
   const { tab: rawTab, msg, page, logPage } = await searchParams;
-  const tab: AccountStatus = TABS.includes(rawTab as AccountStatus) ? (rawTab as AccountStatus) : "pending";
+  const tab: MemberTab = TABS.find((t) => t.key === rawTab)?.key ?? "pending";
+  const tabLabel = TABS.find((t) => t.key === tab)!.label;
   const [members, logs] = await Promise.all([listMembers(tab, parsePage(page)), listAuditLogs(parsePage(logPage))]);
 
   const actions = (m: Profile) => {
@@ -55,30 +61,33 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
     if (m.status === "pending")
       return (
         <>
-          <StatusButton id={m.id} status="active" label="승인" variant="primary" message={`${who}님의 가입을 승인할까요? 방송국원(staff) 권한으로 시작합니다.`} />
-          <StatusButton id={m.id} status="rejected" label="거절" variant="danger" message={`${who}님의 가입 신청을 거절할까요?`} />
+          <ActionButton action={approveMember} id={m.id} label="승인" variant="primary" message={`${who}님의 가입을 승인할까요? 수습국원으로 시작해요.`} />
+          <MemberDeleteButton id={m.id} studentId={m.student_id} name={m.name} tab={tab} reject />
         </>
       );
     if (self) return <span className="col-span-2 text-caption text-muted">본인 계정</span>;
+    const trainee = m.position === TRAINEE;
     return (
       <>
-        {m.status === "active" ? (
-          <>
-            {m.role === "staff" ? (
-              <PromoteButton id={m.id} studentId={m.student_id} name={m.name} action={setMemberRole} />
-            ) : (
-              <form action={setMemberRole}>
-                <input type="hidden" name="id" value={m.id} />
-                <input type="hidden" name="role" value="staff" />
-                <ConfirmButton message={`${who}님의 최고관리자 권한을 해제하고 방송국원으로 변경할까요?`}>방송국원으로 변경</ConfirmButton>
-              </form>
-            )}
-            <StatusButton id={m.id} status="inactive" label="비활성화" variant="danger" message={`${who}님 계정을 비활성화할까요? 관리자 기능을 쓸 수 없게 됩니다.`} />
-          </>
+        <ActionButton
+          action={setMemberPosition}
+          id={m.id}
+          name="position"
+          value={trainee ? REGULAR : TRAINEE}
+          label={trainee ? "정국원으로" : "수습국원으로"}
+          variant={trainee ? "primary" : "secondary"}
+          message={`${who}님을 ${trainee ? REGULAR : TRAINEE}으로 바꿀까요?`}
+        />
+        {m.role === "staff" ? (
+          <PromoteButton id={m.id} studentId={m.student_id} name={m.name} action={setMemberRole} />
         ) : (
-          <StatusButton id={m.id} status="active" label={m.status === "rejected" ? "승인" : "다시 활성화"} message={`${who}님 계정을 활성화할까요?`} />
+          <form action={setMemberRole}>
+            <input type="hidden" name="id" value={m.id} />
+            <input type="hidden" name="role" value="staff" />
+            <ConfirmButton message={`${who}님의 최고관리자 권한을 해제하고 방송국원으로 변경할까요?`}>방송국원으로 변경</ConfirmButton>
+          </form>
         )}
-        {m.status !== "rejected" && <PasswordResetButton id={m.id} name={m.name} action={resetMemberPassword} />}
+        <PasswordResetButton id={m.id} name={m.name} action={resetMemberPassword} />
         <MemberDeleteButton id={m.id} studentId={m.student_id} name={m.name} tab={tab} />
       </>
     );
@@ -86,17 +95,17 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
 
   return (
     <div>
-      <AdminHeader eyebrow="Members" title="방송국원 관리" description="승인·거절·비활성화·권한 변경·삭제는 최고관리자만 할 수 있고, 모두 감사 로그에 기록돼요." msg={msg} />
+      <AdminHeader eyebrow="Members" title="방송국원 관리" description="승인하면 수습국원으로 시작해요. 승인·거절·정국원 전환·권한 변경·삭제는 최고관리자만 할 수 있고, 모두 감사 로그에 기록돼요." msg={msg} />
       <nav aria-label="계정 상태" className="mb-4">
         <ul className="flex flex-wrap gap-2">
           {TABS.map((t) => (
-            <li key={t} className="shrink-0">
+            <li key={t.key} className="shrink-0">
               <Link
-                href={`/admin/members?tab=${t}`}
-                aria-current={t === tab ? "page" : undefined}
-                className={`touch-target inline-flex min-h-10 items-center rounded-full px-4 text-caption font-semibold ${t === tab ? "bg-text text-white" : "bg-surface text-muted"}`}
+                href={`/admin/members?tab=${t.key}`}
+                aria-current={t.key === tab ? "page" : undefined}
+                className={`touch-target inline-flex min-h-10 items-center rounded-full px-4 text-caption font-semibold ${t.key === tab ? "bg-text text-white" : "bg-surface text-muted"}`}
               >
-                {STATUS_LABEL[t]}
+                {t.label}
               </Link>
             </li>
           ))}
@@ -104,7 +113,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
       </nav>
       <ResponsiveTable
         rows={members.rows}
-        empty={`${STATUS_LABEL[tab]} 계정이 없어요.`}
+        empty={`${tabLabel} 계정이 없어요.`}
         cardTitle={(m) => `${m.name} (${m.student_id})`}
         columns={[
           { header: "학번", cell: (m) => m.student_id, hideOnCard: true },

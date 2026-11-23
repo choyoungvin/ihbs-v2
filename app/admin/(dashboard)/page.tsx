@@ -36,7 +36,7 @@ export default async function AdminDashboardPage() {
         <Stat label="오늘 플레이리스트" value={counts.todayPlaylist ? "등록됨" : "미등록"} href="/admin/playlists?bulk=1" highlight={!counts.todayPlaylist && today.length > 0} />
         <Stat label="등록된 방송" value={counts.broadcasts} href="/admin/schedules" />
         <Stat label="등록된 대본" value={counts.scripts} href="/admin/scripts" />
-        <Stat label="방송국원" value={counts.members} href={superAdmin ? "/admin/members?tab=active" : "/admin"} />
+        <Stat label="방송국원" value={counts.members} href={superAdmin ? "/admin/members?tab=regular" : "/admin"} />
         {superAdmin && <Stat label="승인 대기" value={counts.pendingMembers} href="/admin/members?tab=pending" highlight={counts.pendingMembers > 0} />}
       </div>
     </div>

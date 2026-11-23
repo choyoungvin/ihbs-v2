@@ -1,6 +1,7 @@
 export const FLASH: Record<string, { tone: "success" | "danger" | "warning"; text: string }> = {
   saved: { tone: "success", text: "저장했어요." },
   deleted: { tone: "success", text: "삭제했어요." },
+  rejected: { tone: "success", text: "가입 신청을 거절했어요." },
   updated: { tone: "success", text: "변경했어요." },
   error: { tone: "danger", text: "처리하지 못했어요. 잠시 후 다시 시도해 주세요." },
   forbidden: { tone: "danger", text: "권한이 없어 처리하지 못했어요." },

@@ -46,7 +46,8 @@ export async function DELETE(request: NextRequest, ctx: RouteContext<"/api/admin
 
   await admin.from("admin_audit_logs").insert({
     actor_id: caller.id,
-    action: "member.delete",
+    // 승인 대기 중 '거절'은 신청을 지우는 것 → 감사 로그에는 거절로 남긴다
+    action: target.status === "pending" ? "member.reject" : "member.delete",
     target_id: target.id,
     detail: { student_id: target.student_id, name: target.name, role: target.role, status: target.status },
   });

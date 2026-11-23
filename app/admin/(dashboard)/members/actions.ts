@@ -3,6 +3,7 @@
 import { adminContext, flash, PREVIEW_ERROR } from "@/lib/admin/crud";
 import { generateTempPassword } from "@/lib/auth/tempPassword";
 import { createAdminSupabase } from "@/lib/supabase/admin";
+import { REGULAR, TRAINEE } from "@/lib/supabase/adminQueries";
 import { uuid } from "@/lib/validation/admin";
 import type { Profile } from "@/types/database";
 
@@ -24,14 +25,30 @@ async function superCtx(f: FormData) {
   return { ...ctx, target };
 }
 
-/** 승인/거절/비활성화/재활성화 (super_admin 만, 트리거가 감사 로그와 보호 규칙을 다시 강제) */
-export async function setMemberStatus(f: FormData) {
-  const status = f.get("status");
-  if (status !== "active" && status !== "inactive" && status !== "rejected") flash(PATH, "error");
+/** 가입 승인 (super_admin 만): 수습국원으로 시작. 트리거가 감사 로그와 보호 규칙을 다시 강제 */
+export async function approveMember(f: FormData) {
+  const { supabase, target } = await superCtx(f);
+  if (target.status !== "pending") flash(PATH, "error");
+  const { error } = await supabase.from("profiles").update({ status: "active", position: TRAINEE }).eq("id", target.id);
+  if (error) console.error("[admin] member approve failed", error.code);
+  flash(PATH, error ? errorCode(error.message) : "updated");
+}
+
+/** 정국원 ↔ 수습국원 (super_admin 만). 트리거가 기록하지 않는 칸이라 감사 로그를 직접 남긴다 */
+export async function setMemberPosition(f: FormData) {
+  const position = f.get("position");
+  if (position !== TRAINEE && position !== REGULAR) flash(PATH, "error");
   const { supabase, profile, target } = await superCtx(f);
-  if (target.id === profile.id && status !== "active") flash(PATH, "self");
-  const { error } = await supabase.from("profiles").update({ status }).eq("id", target.id);
-  if (error) console.error("[admin] member status failed", error.code);
+  if (target.status !== "active") flash(PATH, "error");
+  const { error } = await supabase.from("profiles").update({ position }).eq("id", target.id);
+  if (error) console.error("[admin] member position failed", error.code);
+  else
+    await createAdminSupabase()?.from("admin_audit_logs").insert({
+      actor_id: profile.id,
+      action: "member.position",
+      target_id: target.id,
+      detail: { student_id: target.student_id, from: target.position, to: position },
+    });
   flash(PATH, error ? errorCode(error.message) : "updated");
 }
 

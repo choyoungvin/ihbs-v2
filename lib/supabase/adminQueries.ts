@@ -1,6 +1,6 @@
 import "server-only";
 import { fallbackBroadcasts, fallbackNotices, fallbackPlaylists, fallbackSettings } from "@/data/fallback";
-import type { AccountStatus, AppSetting, AuditLog, Broadcast, Notice, PlaylistItem, Profile, Script, SongRequest, Story } from "@/types/database";
+import type { AppSetting, AuditLog, Broadcast, Notice, PlaylistItem, Profile, Script, SongRequest, Story } from "@/types/database";
 import { countPages, pageOf, PAGE_SIZE, type Paged } from "@/lib/admin/pagination";
 import { isSupabaseConfigured } from "./env";
 import { createServerSupabase } from "./server";
@@ -116,9 +116,19 @@ export async function getAllSettings(): Promise<Pick<AppSetting, "key" | "value"
   return check(await (await db()).from("app_settings").select("key, value, is_public"), "settings");
 }
 
-export async function listMembers(status: AccountStatus, page: number): Promise<Paged<Profile>> {
+/** 방송국원 탭: 승인 대기 / 정국원 / 수습국원 (position 이 '수습국원'이면 수습, 비어 있거나 '정국원'이면 정국원) */
+export const TRAINEE = "수습국원";
+export const REGULAR = "정국원";
+
+export type MemberTab = "pending" | "regular" | "trainee";
+
+export async function listMembers(tab: MemberTab, page: number): Promise<Paged<Profile>> {
   if (!isSupabaseConfigured()) return pageOf([], page);
-  return checkPage(await (await db()).from("profiles").select("*", { count: "exact" }).eq("status", status).order("created_at", { ascending: false }).range(...range(page)), page, "profiles");
+  let q = (await db()).from("profiles").select("*", { count: "exact" });
+  if (tab === "pending") q = q.eq("status", "pending");
+  else if (tab === "trainee") q = q.eq("status", "active").eq("position", TRAINEE);
+  else q = q.eq("status", "active").or(`position.is.null,position.neq.${TRAINEE}`);
+  return checkPage(await q.order("created_at", { ascending: false }).range(...range(page)), page, "profiles");
 }
 
 export const AUDIT_PAGE_SIZE = 10;

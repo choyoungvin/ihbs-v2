@@ -83,9 +83,8 @@ export const ChevronRightIcon = (p: IconProps) => (
 
 export const MegaphoneIcon = (p: IconProps) => (
   <Base {...p}>
-    {/* 확성기: 몸통(뒤 덮개 → 넓은 입구) + 입구 테두리 + 손잡이 + 소리 */}
+    {/* 확성기: 몸통 + 입구 테두리 + 손잡이 + 소리 */}
     <path d="M3 10v4a1 1 0 0 0 1 1h2.5L15 19.5v-15L6.5 9H4a1 1 0 0 0-1 1z" />
-    <path d="M6.5 9v6" />
     <path d="M15 4.5c1.1 0 2 3.36 2 7.5s-.9 7.5-2 7.5" />
     <path d="m7.2 15.3 1.1 4.1a1 1 0 0 0 .97.75h1a.8.8 0 0 0 .77-1.02l-.9-3.13" />
     <path d="M19.8 9.2a4 4 0 0 1 0 5.6" />

@@ -41,7 +41,7 @@ export default async function NoticesPage({ searchParams }: PageProps<"/notices"
                       {n.category && <span className="mr-1.5 text-brand">[{n.category}]</span>}
                       {n.title}
                     </span>
-                    {docCount(n) > 0 && <span className="mt-0.5 block text-caption text-muted">📎 첨부 {docCount(n)}</span>}
+                    {docCount(n) > 0 && <span className="mt-0.5 block text-caption text-muted">첨부 {docCount(n)}</span>}
                   </span>
                   <span className="text-caption tabular-nums text-muted">{formatKstDotDate(n.created_at)}</span>
                 </Link>

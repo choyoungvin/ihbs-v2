@@ -98,3 +98,10 @@ export async function logoutAction() {
   await supabase?.auth.signOut();
   redirect("/admin/login");
 }
+
+/** 승인 대기 화면의 '확인': 대기 중 세션은 정리하고 홈으로 (승인 후 다시 로그인) */
+export async function leavePendingAction() {
+  const supabase = await createServerSupabase();
+  await supabase?.auth.signOut();
+  redirect("/");
+}

@@ -6,7 +6,7 @@ export default function AuthLayout({ children }: LayoutProps<"/admin">) {
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-5 pb-[calc(var(--safe-bottom)+24px)] pt-[calc(var(--safe-top)+32px)]">
       <Link href="/" className="mb-8 inline-flex items-center gap-2 self-start text-caption font-semibold text-muted">
         <Logo height={28} priority />
-        학생 화면으로
+        홈으로
       </Link>
       {children}
     </main>

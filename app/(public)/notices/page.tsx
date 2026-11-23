@@ -6,11 +6,15 @@ import { EmptyState } from "@/components/common/States";
 import { parsePage } from "@/lib/admin/pagination";
 import { getPublicNoticePage } from "@/lib/supabase/queries";
 import { formatKstDotDate } from "@/lib/time/kst";
+import { noticeFileOpen } from "@/lib/notices/attachments";
+import type { Notice } from "@/types/database";
 
 export const metadata: Metadata = { title: "공지 · 안내" };
 export const dynamic = "force-dynamic";
 
 const NOTICE_PAGE_SIZE = 10;
+// 이미지는 본문에 보이므로 첨부 개수는 문서만 센다
+const docCount = (n: Notice) => (n.attachments ?? []).filter((f) => noticeFileOpen(f.path) !== "image").length;
 
 export default async function NoticesPage({ searchParams }: PageProps<"/notices">) {
   const page = parsePage((await searchParams).page);
@@ -31,15 +35,15 @@ export default async function NoticesPage({ searchParams }: PageProps<"/notices"
             {rows.map((n, i) => (
               <li key={n.id}>
                 <Link href={`/notices/${n.id}`} className="grid min-h-14 grid-cols-[2.75rem_1fr_auto] items-center gap-3 px-4 py-3 active:bg-brand-soft">
-                  <span className="text-center font-mono text-caption text-muted">{total - (page - 1) * NOTICE_PAGE_SIZE - i}</span>
+                  <span className="text-center text-caption tabular-nums text-muted">{total - (page - 1) * NOTICE_PAGE_SIZE - i}</span>
                   <span className="min-w-0">
                     <span className="line-clamp-2 text-[0.9375rem] font-semibold leading-snug">
                       {n.category && <span className="mr-1.5 text-brand">[{n.category}]</span>}
                       {n.title}
                     </span>
-                    {!!n.attachments?.length && <span className="mt-0.5 block text-caption text-muted">📎 첨부 {n.attachments.length}</span>}
+                    {docCount(n) > 0 && <span className="mt-0.5 block text-caption text-muted">📎 첨부 {docCount(n)}</span>}
                   </span>
-                  <span className="font-mono text-caption text-muted">{formatKstDotDate(n.created_at)}</span>
+                  <span className="text-caption tabular-nums text-muted">{formatKstDotDate(n.created_at)}</span>
                 </Link>
               </li>
             ))}

@@ -18,7 +18,9 @@ export default async function NoticeDetailPage({ params }: PageProps<"/notices/[
   const n = await getPublicNotice(id);
   if (!n) notFound();
   const files = (n.attachments ?? []).map((f, i) => ({ ...f, href: `/api/notices/${n.id}/files/${i}`, open: noticeFileOpen(f.path) }));
+  // 이미지는 본문에만 보여 주고, 첨부 목록에는 문서(한글·엑셀·PDF 등)만
   const images = files.filter((f) => f.open === "image");
+  const docs = files.filter((f) => f.open !== "image");
 
   return (
     <div className="space-y-4">
@@ -29,26 +31,29 @@ export default async function NoticeDetailPage({ params }: PageProps<"/notices/[
         <header className="border-b border-line px-5 py-4">
           {n.category && <p className="text-caption font-semibold text-brand">{n.category}</p>}
           <h1 className="mt-0.5 text-title font-bold leading-snug">{n.title}</h1>
-          <p className="mt-1.5 font-mono text-caption text-muted">{formatKstDotDate(n.created_at)}</p>
+          <p className="mt-1.5 text-caption tabular-nums text-muted">{formatKstDotDate(n.created_at)}</p>
         </header>
         <div className="space-y-4 px-5 py-5">
           <p className="whitespace-pre-wrap text-[0.9375rem] leading-relaxed">{n.content}</p>
           {images.map((f) => (
-            // 첨부 이미지는 서버가 짧은 signed URL 로 넘겨주는 주소라 next/image 최적화를 쓰지 않는다
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={f.path} src={f.href} alt={f.name} loading="lazy" className="w-full rounded-control ring-1 ring-line" />
+            // 누르면 새 탭에서 원본 크기로, 꾹 누르면 기기 기본 메뉴(저장·복사·새 탭에서 열기)
+            <a key={f.path} href={f.href} target="_blank" rel="noopener" className="block [-webkit-touch-callout:default]">
+              {/* 서버가 짧은 signed URL 로 넘겨주는 주소라 next/image 최적화를 쓰지 않는다 */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={f.href} alt={f.name} loading="lazy" className="w-full select-auto rounded-control ring-1 ring-line [-webkit-touch-callout:default]" />
+            </a>
           ))}
         </div>
       </article>
-      {files.length > 0 && (
+      {docs.length > 0 && (
         <section aria-label="첨부파일" className="rounded-card bg-surface shadow-card">
-          <h2 className="border-b border-line px-5 py-3 text-caption font-semibold text-muted">첨부파일 {files.length}</h2>
+          <h2 className="border-b border-line px-5 py-3 text-caption font-semibold text-muted">첨부파일 {docs.length}</h2>
           <ul className="divide-y divide-line">
-            {files.map((f) => (
+            {docs.map((f) => (
               <li key={f.path} className="flex items-center gap-3 px-5 py-3">
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[0.9375rem] font-semibold">{f.name}</span>
-                  <span className="font-mono text-caption text-muted">{formatBytes(f.size)}</span>
+                  <span className="text-caption tabular-nums text-muted">{formatBytes(f.size)}</span>
                 </span>
                 <a
                   href={f.href}

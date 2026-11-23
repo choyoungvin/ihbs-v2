@@ -28,10 +28,14 @@ export function ScriptFileUpload({ initialPath, initialName, error }: { initialP
     const storedName = `${crypto.randomUUID()}.${ext}`;
     setBusy(true);
     setStatus({ tone: "info", text: "업로드 중…" });
-    const { error: upErr } = await supabase.storage.from("scripts").upload(storedName, file, {
-      contentType: SCRIPT_FILE_TYPES[ext].uploadMime,
+    const mime = SCRIPT_FILE_TYPES[ext].uploadMime;
+    // File 을 그대로 넘기면 Supabase 가 contentType 을 무시하고 브라우저가 준 형식(한글은 빈 값)을 보내 버킷에서 거절된다
+    // → 같은 내용을 정해진 형식의 Blob 으로 다시 감싸서 보낸다
+    const { error: upErr } = await supabase.storage.from("scripts").upload(storedName, file.slice(0, file.size, mime), {
+      contentType: mime,
       upsert: false,
     });
+    if (upErr) console.error("[scripts] upload failed", upErr.message);
     setBusy(false);
     if (upErr) return setStatus({ tone: "error", text: "업로드하지 못했어요. 파일 형식과 용량(10MB 이하)을 확인해 주세요." });
     setPath(storedName);

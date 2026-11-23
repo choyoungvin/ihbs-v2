@@ -16,13 +16,15 @@ type Props = {
   busy?: boolean;
   onConfirm: () => void;
   onClose: () => void;
+  /** 메시지 아래 추가 선택 항목 (예: 승인할 때 정국원/수습국원) */
+  children?: React.ReactNode;
 };
 
 /**
  * 브라우저 기본 confirm/prompt 대신 쓰는 앱 디자인 확인 창.
  * 열릴 때만 body 에 붙인다 (폼 안에서 써도 폼이 중첩되지 않게).
  */
-export function ConfirmDialog({ message, confirmLabel = "확인", tone = "primary", requireText, requireHint, error, busy, onConfirm, onClose }: Props) {
+export function ConfirmDialog({ message, confirmLabel = "확인", tone = "primary", requireText, requireHint, error, busy, onConfirm, onClose, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [typed, setTyped] = useState("");
   useEffect(() => {
@@ -43,6 +45,7 @@ export function ConfirmDialog({ message, confirmLabel = "확인", tone = "primar
         }}
       >
         <p className="whitespace-pre-line text-body leading-relaxed">{message}</p>
+        {children}
         {requireText && (
           <div className="mt-4 space-y-1.5">
             {requireHint && <p className="text-caption text-muted">{requireHint}</p>}

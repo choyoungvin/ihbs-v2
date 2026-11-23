@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminHeader } from "@/components/admin/AdminHeader";
+import { ApproveMemberButton } from "@/components/admin/ApproveMemberButton";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { MemberDeleteButton } from "@/components/admin/MemberDeleteButton";
 import { PasswordResetButton } from "@/components/admin/PasswordResetButton";
@@ -61,7 +62,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
     if (m.status === "pending")
       return (
         <>
-          <ActionButton action={approveMember} id={m.id} label="승인" variant="primary" message={`${who}님의 가입을 승인할까요? 수습국원으로 시작해요.`} />
+          <ApproveMemberButton id={m.id} who={who} action={approveMember} />
           <MemberDeleteButton id={m.id} studentId={m.student_id} name={m.name} tab={tab} reject />
         </>
       );
@@ -95,7 +96,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
 
   return (
     <div>
-      <AdminHeader eyebrow="Members" title="방송국원 관리" description="승인하면 수습국원으로 시작해요. 승인·거절·정국원 전환·권한 변경·삭제는 최고관리자만 할 수 있고, 모두 감사 로그에 기록돼요." msg={msg} />
+      <AdminHeader eyebrow="Members" title="방송국원 관리" description="승인할 때 정국원·수습국원을 고를 수 있어요. 승인·거절·정국원 전환·권한 변경·삭제는 최고관리자만 할 수 있고, 모두 감사 로그에 기록돼요." msg={msg} />
       <nav aria-label="계정 상태" className="mb-4">
         <ul className="flex flex-wrap gap-2">
           {TABS.map((t) => (

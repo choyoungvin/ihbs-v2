@@ -25,11 +25,13 @@ async function superCtx(f: FormData) {
   return { ...ctx, target };
 }
 
-/** 가입 승인 (super_admin 만): 수습국원으로 시작. 트리거가 감사 로그와 보호 규칙을 다시 강제 */
+/** 가입 승인 (super_admin 만): 승인 창에서 고른 정국원/수습국원으로 시작. 트리거가 감사 로그와 보호 규칙을 다시 강제 */
 export async function approveMember(f: FormData) {
+  const position = f.get("position");
+  if (position !== TRAINEE && position !== REGULAR) flash(PATH, "error");
   const { supabase, target } = await superCtx(f);
   if (target.status !== "pending") flash(PATH, "error");
-  const { error } = await supabase.from("profiles").update({ status: "active", position: TRAINEE }).eq("id", target.id);
+  const { error } = await supabase.from("profiles").update({ status: "active", position }).eq("id", target.id);
   if (error) console.error("[admin] member approve failed", error.code);
   flash(PATH, error ? errorCode(error.message) : "updated");
 }

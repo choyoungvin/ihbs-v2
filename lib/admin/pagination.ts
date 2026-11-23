@@ -1,4 +1,4 @@
-export const PAGE_SIZE = 20;
+export const PAGE_SIZE = 10;
 export const PAGE_BLOCK = 10; // 번호 버튼은 10개씩 (1~10, 11~20 …)
 
 export type Paged<T> = { rows: T[]; page: number; totalPages: number };

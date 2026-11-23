@@ -8,12 +8,12 @@ describe("pagination", () => {
   });
   it("countPages: 0개여도 1페이지", () => {
     expect(countPages(0)).toBe(1);
-    expect(countPages(20)).toBe(1);
-    expect(countPages(21)).toBe(2);
+    expect(countPages(10)).toBe(1);
+    expect(countPages(11)).toBe(2);
   });
   it("pageOf: 배열 자르기", () => {
     const all = Array.from({ length: 45 }, (_, i) => i);
-    expect(pageOf(all, 3)).toEqual({ rows: [40, 41, 42, 43, 44], page: 3, totalPages: 3 });
+    expect(pageOf(all, 5)).toEqual({ rows: [40, 41, 42, 43, 44], page: 5, totalPages: 5 });
     expect(pageOf(all, 9).rows).toEqual([]);
   });
   it("pageWindow: 10개씩 묶음", () => {

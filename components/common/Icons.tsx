@@ -88,6 +88,16 @@ export const MegaphoneIcon = (p: IconProps) => (
   </Base>
 );
 
+/** 미리알림처럼 점 + 줄 목록 (플레이리스트) */
+export const ListIcon = (p: IconProps) => (
+  <Base {...p}>
+    <circle cx="5" cy="6" r="1.4" fill="currentColor" stroke="none" />
+    <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
+    <circle cx="5" cy="18" r="1.4" fill="currentColor" stroke="none" />
+    <path d="M10 6h10M10 12h10M10 18h10" />
+  </Base>
+);
+
 export const MenuIcon = (p: IconProps) => (
   <Base {...p}>
     <path d="M4 7h16M4 12h16M4 17h16" />

@@ -49,7 +49,7 @@ export default async function HomePage() {
 
 
       <section>
-        <SectionTitle eyebrow="Notice">공지 & 안내</SectionTitle>
+        <SectionTitle eyebrow="Notice" action={<Link href="/notices" className="text-caption font-semibold text-brand">전체 보기</Link>}>공지 & 안내</SectionTitle>
         {notices.length ? (
           <div className="space-y-2">
             {notices.map((n) => (

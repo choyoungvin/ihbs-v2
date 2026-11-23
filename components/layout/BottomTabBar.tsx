@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { HomeIcon, MailIcon, MusicIcon, RadioIcon } from "@/components/common/Icons";
+import { HomeIcon, MailIcon, MegaphoneIcon, MusicIcon, RadioIcon } from "@/components/common/Icons";
 
 const TABS = [
   { href: "/", label: "홈", Icon: HomeIcon },
   { href: "/broadcast", label: "방송", Icon: RadioIcon },
   { href: "/request", label: "사연·신청곡", Icon: MailIcon },
   { href: "/playlist", label: "플레이리스트", Icon: MusicIcon },
+  { href: "/notices", label: "공지", Icon: MegaphoneIcon },
 ] as const;
 
 function isActive(pathname: string, href: string) {
@@ -63,8 +64,6 @@ export function BottomTabBar({ liveWindows }: { liveWindows: [number, number][] 
               </li>
             );
           })}
-          {/* 다섯 번째 자리는 비워 둠 (나중에 넣을 메뉴 자리, 탭 너비 유지) */}
-          <li className="flex flex-1" aria-hidden="true" />
         </ul>
       </nav>
     </>

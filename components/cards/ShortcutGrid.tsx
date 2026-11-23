@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { FileTextIcon, InstagramIcon, MailIcon, MusicIcon } from "@/components/common/Icons";
+import { FileTextIcon, InstagramIcon, ListIcon, MailIcon, MusicIcon } from "@/components/common/Icons";
 
 function Tile({ href, icon, label }: { href: string; icon: ReactNode; label: string }) {
   return (
@@ -21,14 +21,13 @@ export function ShortcutGrid({ instagramUrl }: { instagramUrl: string | null }) 
       <Tile href="/request?type=song" icon={<MusicIcon width={20} height={20} />} label="신청곡 보내기" />
       <Tile href="/request?type=story" icon={<MailIcon width={20} height={20} />} label="사연 보내기" />
       <Tile href="/scripts" icon={<FileTextIcon width={20} height={20} />} label="대본 보기" />
-      <Tile href="/playlist" icon={<MusicIcon width={20} height={20} />} label="플레이리스트" />
+      <Tile href="/playlist" icon={<ListIcon width={20} height={20} />} label="플레이리스트" />
       {instagramUrl && (
         <a href={instagramUrl} target="_blank" rel="noopener noreferrer" aria-label="방송국 인스타그램 (새 창)" className={`${tileClass} col-span-2`}>
           <span className="shrink-0 text-brand">
             <InstagramIcon width={20} height={20} />
           </span>
           <span className="text-body font-bold leading-snug">Instagram</span>
-          <span className="ml-auto text-caption text-muted">건의는 DM으로</span>
         </a>
       )}
     </nav>

@@ -70,6 +70,14 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Tailwind v4 는 버튼 커서를 기본 화살표로 둔다: 누를 수 있는 버튼은 손가락 커서 */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
 body {
   min-height: 100dvh;
   background: var(--background);

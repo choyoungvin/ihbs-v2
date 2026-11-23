@@ -18,6 +18,17 @@ const ITEMS = [
   { href: "/admin/account", label: "내 계정" },
 ];
 
+/** 학생 화면으로 돌아가기 (로그인은 유지돼서 홈의 '관리자 ›' 로 다시 바로 들어올 수 있음) */
+const studentLink = (onClick?: () => void) => (
+  <Link
+    href="/"
+    onClick={onClick}
+    className="flex min-h-11 items-center gap-1.5 rounded-control px-4 text-body font-semibold text-muted ring-1 ring-line hover:bg-brand-soft hover:text-brand"
+  >
+    <span aria-hidden="true">←</span> 학생 화면으로
+  </Link>
+);
+
 const isActive = (pathname: string, href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
 /** PC: 왼쪽 세로 메뉴 / 모바일: 삼선 버튼 → 전체 화면 메뉴 (account: 이름·권한·로그아웃) */
@@ -58,6 +69,7 @@ export function AdminNav({ isSuperAdmin, account }: { isSuperAdmin: boolean; acc
             );
           })}
         </ul>
+        <div className="mt-3">{studentLink()}</div>
       </nav>
 
       <button
@@ -111,6 +123,7 @@ export function AdminNav({ isSuperAdmin, account }: { isSuperAdmin: boolean; acc
               })}
             </ul>
           </nav>
+          <div className="mt-3 [&>a]:min-h-14 [&>a]:bg-surface [&>a]:px-5">{studentLink(() => setOpen(false))}</div>
           <div className="mt-6">{account}</div>
         </div>
       )}

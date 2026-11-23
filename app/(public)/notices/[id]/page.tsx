@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { buttonClass } from "@/components/common/Button";
+import { DownloadIcon, ExternalIcon } from "@/components/common/Icons";
 import { formatBytes, noticeFileOpen } from "@/lib/notices/attachments";
 import { getPublicNotice } from "@/lib/supabase/queries";
 import { formatKstDotDate } from "@/lib/time/kst";
@@ -50,18 +50,22 @@ export default async function NoticeDetailPage({ params }: PageProps<"/notices/[
           <h2 className="border-b border-line px-5 py-3 text-caption font-semibold text-muted">첨부파일 {docs.length}</h2>
           <ul className="divide-y divide-line">
             {docs.map((f) => (
-              <li key={f.path} className="flex items-center gap-3 px-5 py-3">
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[0.9375rem] font-semibold">{f.name}</span>
-                  <span className="text-caption tabular-nums text-muted">{formatBytes(f.size)}</span>
-                </span>
+              <li key={f.path}>
+                {/* 줄 전체를 누르면 받기(문서) 또는 브라우저에서 열기(PDF·텍스트) */}
                 <a
                   href={f.href}
                   target={f.open === "download" ? undefined : "_blank"}
                   rel="noopener"
-                  className={buttonClass("secondary", "shrink-0", "sm")}
+                  aria-label={`${f.name} ${f.open === "download" ? "내려받기" : "열기 (새 창)"}`}
+                  className="flex items-center gap-3 px-5 py-3 transition active:bg-brand-soft"
                 >
-                  {f.open === "download" ? "내려받기" : "열기"}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[0.9375rem] font-semibold">{f.name}</span>
+                    <span className="text-caption tabular-nums text-muted">{formatBytes(f.size)}</span>
+                  </span>
+                  <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand">
+                    {f.open === "download" ? <DownloadIcon width={18} height={18} /> : <ExternalIcon width={17} height={17} />}
+                  </span>
                 </a>
               </li>
             ))}

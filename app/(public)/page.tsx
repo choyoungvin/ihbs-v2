@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRightIcon } from "@/components/common/Icons";
 import { Logo } from "@/components/common/Logo";
 import { NoticeCard } from "@/components/cards/NoticeCard";
 import { OnAirBanner } from "@/components/cards/OnAirBanner";
@@ -40,7 +41,14 @@ export default async function HomePage() {
         <div className="flex items-center justify-between">
           {/* 폰(640px 미만)에서는 32px, 그 이상은 36px */}
           <Logo height={36} priority className="h-8 w-auto sm:h-9" />
-          <span className="font-mono text-caption font-semibold tracking-wide text-muted">{formatKstDateEn(kst.date)}</span>
+          <div className="flex flex-col items-end">
+            <span className="font-mono text-caption font-semibold tracking-wide text-muted">{formatKstDateEn(kst.date)}</span>
+            {/* 방송국원용: 이미 로그인돼 있으면 관리자 화면, 아니면 로그인 화면으로 (proxy 가 판단) */}
+            <Link href="/admin" prefetch={false} className="-mr-1 inline-flex min-h-8 items-center gap-0.5 px-1 text-caption font-semibold text-muted hover:text-brand">
+              관리자
+              <ChevronRightIcon aria-hidden="true" width={14} height={14} />
+            </Link>
+          </div>
         </div>
         <h1 className="mt-5 text-[1.75rem] font-extrabold leading-tight tracking-tight">{settings.welcome_message || "오늘도 IHBS와 함께해요!"}</h1>
       </header>

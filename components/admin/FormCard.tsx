@@ -1,8 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { CloseIcon } from "@/components/common/Icons";
 
-/** 추가/수정 폼을 목록 위에 띄우는 카드 */
+/** 추가/수정 폼 카드 (목록 대신 보여 줌) */
 export function FormCard({
   title,
   closeHref,
@@ -21,16 +20,8 @@ export function FormCard({
         ← 목록으로
       </Link>
       <section className="mb-6 rounded-card bg-surface p-5 shadow-card ring-1 ring-brand/20">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-body font-bold">{title}</h2>
-          <Link
-            href={closeHref}
-            aria-label="닫기"
-            className="touch-target -mr-2 flex size-10 items-center justify-center rounded-full text-text active:bg-background"
-          >
-            <CloseIcon width={22} height={22} strokeWidth={2.2} />
-          </Link>
-        </div>
+        {/* 닫기는 위의 '← 목록으로' 하나로 */}
+        <h2 className="mb-4 text-body font-bold">{title}</h2>
         {children}
       </section>
     </>

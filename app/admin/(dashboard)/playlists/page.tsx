@@ -64,7 +64,7 @@ export default async function AdminPlaylistsPage({
       )}
       {editing && (
         <FormCard
-          title={`${formatKstDate(editing.date)} 플레이리스트 수정`}
+          title="플레이리스트 수정"
           closeHref="/admin/playlists"
         >
           <PlaylistBulkForm key={editing.date} today={today} edit={editing} />

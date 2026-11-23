@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createBrowserSupabase } from "@/lib/supabase/client";
-import { SCRIPT_FILE_ACCEPT, SCRIPT_FILE_TYPES, extensionOf, validateScriptFile } from "@/lib/scripts/fileTypes";
+import { SCRIPT_FILE_TYPES, extensionOf, validateScriptFile } from "@/lib/scripts/fileTypes";
 import { inputClass } from "@/components/forms/Field";
 
 /**
@@ -44,7 +44,8 @@ export function ScriptFileUpload({ initialPath, initialName, error }: { initialP
       <label htmlFor="script-file" className="block text-caption font-semibold">
         대본 파일 <span className="font-normal text-muted">(선택 · PDF, 워드, 한글, 텍스트 · 10MB 이하)</span>
       </label>
-      <input id="script-file" type="file" accept={SCRIPT_FILE_ACCEPT} onChange={onChange} disabled={busy} className={`${inputClass} py-2.5`} />
+      {/* accept 로 확장자를 제한하면 한컴오피스가 없는 Mac·아이폰에서 .hwp 가 회색으로 막혀 선택이 안 된다 → 고른 뒤 검사 */}
+      <input id="script-file" type="file" onChange={onChange} disabled={busy} className={`${inputClass} py-2.5`} />
       <input type="hidden" name="file_path" value={path} />
       <input type="hidden" name="file_name" value={name} />
       {path && (

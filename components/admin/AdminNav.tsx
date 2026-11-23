@@ -18,14 +18,14 @@ const ITEMS = [
   { href: "/admin/account", label: "내 계정" },
 ];
 
-/** 학생 화면으로 돌아가기 (로그인은 유지돼서 홈의 '관리자 ›' 로 다시 바로 들어올 수 있음) */
+/** 앱 홈으로 돌아가기 (로그인은 유지돼서 홈의 'Staff ›' 로 다시 바로 들어올 수 있음) */
 const studentLink = (onClick?: () => void) => (
   <Link
     href="/"
     onClick={onClick}
     className="flex min-h-11 items-center gap-1.5 rounded-control px-4 text-body font-semibold text-muted ring-1 ring-line hover:bg-brand-soft hover:text-brand"
   >
-    <span aria-hidden="true">←</span> 학생 화면으로
+    <span aria-hidden="true">←</span> IHBS 홈
   </Link>
 );
 

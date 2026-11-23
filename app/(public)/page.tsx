@@ -45,7 +45,7 @@ export default async function HomePage() {
             <span className="font-mono text-caption font-semibold tracking-wide text-muted">{formatKstDateEn(kst.date)}</span>
             {/* 방송국원용: 이미 로그인돼 있으면 관리자 화면, 아니면 로그인 화면으로 (proxy 가 판단) */}
             <Link href="/admin" prefetch={false} className="-mr-1 inline-flex min-h-8 items-center gap-0.5 px-1 text-caption font-semibold text-muted hover:text-brand">
-              관리자
+              Staff
               <ChevronRightIcon aria-hidden="true" width={14} height={14} />
             </Link>
           </div>

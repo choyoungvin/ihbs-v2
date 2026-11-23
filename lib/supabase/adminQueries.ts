@@ -86,18 +86,30 @@ export async function getPlaylistDay(date: string): Promise<PlaylistItem[]> {
   return check(await (await db()).from("playlists").select("*").eq("broadcast_date", date).order("display_order"), "playlist_day");
 }
 
+// 연락처(contact_info)는 DB 에서 직접 조회할 수 없다(0008). 나머지 칸만 읽고, 연락처는 submission_contacts() 로 따로 받는다 (수습국원은 가린 값)
+const STORY_COLS = "id, nickname, is_anonymous, category, content, contact_allowed, privacy_agreed, status, created_at, updated_at";
+const SONG_COLS = "id, nickname, is_anonymous, song_title, artist, message, contact_allowed, privacy_agreed, status, created_at, updated_at";
+
+async function withContacts<T extends { id: string }>(kind: "stories" | "song_requests", paged: Paged<T>): Promise<Paged<T & { contact_info: string | null }>> {
+  const ids = paged.rows.map((r) => r.id);
+  const { data, error } = ids.length ? await (await db()).rpc("submission_contacts", { p_kind: kind, p_ids: ids }) : { data: [], error: null };
+  if (error) console.error(`[admin] ${kind} contacts failed`, error.code);
+  const map = new Map(((data ?? []) as { id: string; contact: string }[]).map((c) => [c.id, c.contact]));
+  return { ...paged, rows: paged.rows.map((r) => ({ ...r, contact_info: map.get(r.id) ?? null })) };
+}
+
 export async function listStories(status: string | undefined, page: number): Promise<Paged<Story>> {
   if (!isSupabaseConfigured()) return pageOf([], page);
-  let q = (await db()).from("stories").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(...range(page));
+  let q = (await db()).from("stories").select(STORY_COLS, { count: "exact" }).order("created_at", { ascending: false }).range(...range(page));
   if (status) q = q.eq("status", status);
-  return checkPage(await q, page, "stories");
+  return withContacts("stories", checkPage(await q, page, "stories") as Paged<Omit<Story, "contact_info">>);
 }
 
 export async function listSongRequests(status: string | undefined, page: number): Promise<Paged<SongRequest>> {
   if (!isSupabaseConfigured()) return pageOf([], page);
-  let q = (await db()).from("song_requests").select("*", { count: "exact" }).order("created_at", { ascending: false }).range(...range(page));
+  let q = (await db()).from("song_requests").select(SONG_COLS, { count: "exact" }).order("created_at", { ascending: false }).range(...range(page));
   if (status) q = q.eq("status", status);
-  return checkPage(await q, page, "song_requests");
+  return withContacts("song_requests", checkPage(await q, page, "song_requests") as Paged<Omit<SongRequest, "contact_info">>);
 }
 
 export async function listNotices(page: number): Promise<Paged<Notice>> {
@@ -117,8 +129,8 @@ export async function getAllSettings(): Promise<Pick<AppSetting, "key" | "value"
 }
 
 /** 방송국원 탭: 승인 대기 / 정국원 / 수습국원 (position 이 '수습국원'이면 수습, 비어 있거나 '정국원'이면 정국원) */
-export const TRAINEE = "수습국원";
-export const REGULAR = "정국원";
+import { TRAINEE } from "@/lib/auth/permissions";
+export { REGULAR, TRAINEE } from "@/lib/auth/permissions";
 
 export type MemberTab = "pending" | "regular" | "trainee";
 

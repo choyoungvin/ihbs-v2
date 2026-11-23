@@ -3,7 +3,7 @@
 import { adminContext, flash, PREVIEW_ERROR } from "@/lib/admin/crud";
 import { generateTempPassword } from "@/lib/auth/tempPassword";
 import { createAdminSupabase } from "@/lib/supabase/admin";
-import { REGULAR, TRAINEE } from "@/lib/supabase/adminQueries";
+import { REGULAR, TRAINEE } from "@/lib/auth/permissions";
 import { uuid } from "@/lib/validation/admin";
 import type { Profile } from "@/types/database";
 
@@ -16,7 +16,7 @@ function errorCode(message = ""): string {
 }
 
 async function superCtx(f: FormData) {
-  const ctx = await adminContext(true);
+  const ctx = await adminContext("super");
   if (!ctx.ok) flash(PATH, ctx.error === PREVIEW_ERROR ? "preview" : "forbidden");
   const id = uuid.safeParse(f.get("id"));
   if (!id.success) flash(PATH, "error");
@@ -71,7 +71,7 @@ export type ResetPasswordState = { tempPassword?: string; error?: string } | und
 
 /** 비밀번호 초기화 (super_admin 만): 임시 비밀번호를 만들어 service_role 로 설정하고 감사 로그를 남긴다 */
 export async function resetMemberPassword(_prev: ResetPasswordState, f: FormData): Promise<ResetPasswordState> {
-  const ctx = await adminContext(true);
+  const ctx = await adminContext("super");
   if (!ctx.ok) return { error: ctx.error };
   const id = uuid.safeParse(f.get("id"));
   if (!id.success) return { error: "잘못된 요청이에요." };

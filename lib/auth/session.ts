@@ -1,15 +1,16 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { createServerSupabase } from "@/lib/supabase/server";
 import type { Profile } from "@/types/database";
-import { isActiveStaff, isSuperAdmin } from "./permissions";
+import { isActiveStaff, isRegularStaff, isSuperAdmin } from "./permissions";
 import { isSessionExpired } from "./sessionAge";
 
 export type Viewer = { userId: string; profile: Profile | null };
 
 /** 서버에서 로그인 사용자 확인: getSession() 이 아니라 getUser() 로 토큰을 검증한다. */
-export async function getViewer(): Promise<Viewer | null> {
+export const getViewer = cache(async (): Promise<Viewer | null> => {
   const supabase = await createServerSupabase();
   if (!supabase) return null;
   const { data, error } = await supabase.auth.getUser();
@@ -21,7 +22,7 @@ export async function getViewer(): Promise<Viewer | null> {
     .eq("auth_user_id", data.user.id)
     .maybeSingle<Profile>();
   return { userId: data.user.id, profile: profile ?? null };
-}
+});
 
 const PREVIEW_PROFILE: Profile = {
   id: "preview",
@@ -67,4 +68,9 @@ export async function getActiveStaff(): Promise<Profile | null> {
 export async function getActiveSuperAdmin(): Promise<Profile | null> {
   const viewer = await getViewer();
   return isSuperAdmin(viewer?.profile) ? (viewer!.profile as Profile) : null;
+}
+
+/** 관리자 화면용: 지금 사용자가 정국원 이상인지 (수습국원이면 삭제·공지·설정 버튼을 숨김) */
+export async function isRegularViewer(): Promise<boolean> {
+  return isRegularStaff(await requireStaffPage());
 }

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { adminContext, dbErrorMessage, flash, PREVIEW_ERROR, saveRow, type ActionState } from "@/lib/admin/crud";
+import { adminContext, ctxFlash, dbErrorMessage, flash, saveRow, type ActionState } from "@/lib/admin/crud";
 import { parseBulkSongs } from "@/lib/playlist/bulk";
 import { formToObject, isValidDate, playlistSchema, uuid, zodFieldErrors } from "@/lib/validation/admin";
 
@@ -71,8 +71,9 @@ export async function savePlaylistItem(_prev: ActionState, f: FormData): Promise
 /** 그날 플레이리스트 전체 삭제 */
 export async function deletePlaylistDate(f: FormData) {
   const date = f.get("date");
-  const ctx = await adminContext();
-  if (!ctx.ok) flash(PATH, ctx.error === PREVIEW_ERROR ? "preview" : "forbidden");
+  // shortcut: 수정이 '옛 줄 지우기'라 DB 는 방송국원 전체 삭제를 허용한다. 날짜 통째 삭제는 여기(서버 액션)에서만 정국원부터로 막음
+  const ctx = await adminContext("regular");
+  if (!ctx.ok) flash(PATH, ctxFlash(ctx.error));
   if (typeof date !== "string" || !isValidDate(date)) flash(PATH, "error");
   const { error } = await ctx.supabase.from("playlists").delete().eq("broadcast_date", date);
   if (error) console.error("[admin] delete playlist date failed", error.code);

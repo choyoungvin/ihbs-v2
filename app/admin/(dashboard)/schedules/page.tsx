@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isRegularViewer } from "@/lib/auth/session";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { FormCard } from "@/components/admin/FormCard";
@@ -19,6 +20,7 @@ export default async function SchedulesPage({
   searchParams,
 }: PageProps<"/admin/schedules">) {
   const { edit, new: isNew, msg, page } = await searchParams;
+  const regular = await isRegularViewer();
   const [all, editing] = await Promise.all([
     listBroadcasts(),
     typeof edit === "string" ? getBroadcast(edit) : null,
@@ -104,15 +106,17 @@ export default async function SchedulesPage({
                 >
                   수정
                 </LinkButton>
-                <form action={deleteBroadcast}>
-                  <input type="hidden" name="id" value={b.id} />
-                  <ConfirmButton
-                    message={`'${b.corner_name || b.title}' 방송을 삭제할까요? 연결된 대본은 방송 연결이 해제되어 학생에게 공개되지 않아요.`}
-                    variant="danger"
-                  >
-                    삭제
-                  </ConfirmButton>
-                </form>
+                {regular && (
+                  <form action={deleteBroadcast}>
+                    <input type="hidden" name="id" value={b.id} />
+                    <ConfirmButton
+                      message={`'${b.corner_name || b.title}' 방송을 삭제할까요? 연결된 대본은 방송 연결이 해제되어 학생에게 공개되지 않아요.`}
+                      variant="danger"
+                    >
+                      삭제
+                    </ConfirmButton>
+                  </form>
+                )}
               </>
             )}
           />

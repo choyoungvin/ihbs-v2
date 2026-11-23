@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isRegularViewer } from "@/lib/auth/session";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { LongText } from "@/components/admin/LongText";
 import { Pagination } from "@/components/admin/Pagination";
@@ -19,6 +20,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "
 
 export default async function AdminSongRequestsPage({ searchParams }: PageProps<"/admin/song-requests">) {
   const { status, msg, page } = await searchParams;
+  const regular = await isRegularViewer();
   const filter = typeof status === "string" && (SONG_STATUSES as readonly string[]).includes(status) ? status : undefined;
   const songs = await listSongRequests(filter, parsePage(page));
   return (
@@ -44,7 +46,7 @@ export default async function AdminSongRequestsPage({ searchParams }: PageProps<
           { header: "메시지", wrap: true, cell: (s) => <LongText text={s.message} />, className: "max-w-xs" },
           { header: "연락처", cell: (s) => (s.contact_allowed && s.contact_info ? s.contact_info : "-") },
         ]}
-        actions={(s) => <SubmissionControls id={s.id} status={s.status} labels={SONG_STATUS_LABEL} updateAction={updateSongStatus} deleteAction={deleteSong} />}
+        actions={(s) => <SubmissionControls id={s.id} status={s.status} labels={SONG_STATUS_LABEL} updateAction={updateSongStatus} deleteAction={regular ? deleteSong : undefined} />}
         card={(s) => (
           <SubmissionCard
             badge="신청곡"
@@ -58,7 +60,7 @@ export default async function AdminSongRequestsPage({ searchParams }: PageProps<
             }
             text={s.message}
             contact={s.contact_allowed && s.contact_info ? s.contact_info : null}
-            controls={<SubmissionControls id={s.id} status={s.status} labels={SONG_STATUS_LABEL} updateAction={updateSongStatus} deleteAction={deleteSong} />}
+            controls={<SubmissionControls id={s.id} status={s.status} labels={SONG_STATUS_LABEL} updateAction={updateSongStatus} deleteAction={regular ? deleteSong : undefined} />}
           />
         )}
       />

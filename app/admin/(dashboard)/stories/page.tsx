@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isRegularViewer } from "@/lib/auth/session";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { LongText } from "@/components/admin/LongText";
 import { Pagination } from "@/components/admin/Pagination";
@@ -18,6 +19,7 @@ const fmt = (iso: string) => new Date(iso).toLocaleString("ko-KR", { timeZone: "
 
 export default async function AdminStoriesPage({ searchParams }: PageProps<"/admin/stories">) {
   const { status, msg, page } = await searchParams;
+  const regular = await isRegularViewer();
   const filter = typeof status === "string" && (STORY_STATUSES as readonly string[]).includes(status) ? status : undefined;
   const stories = await listStories(filter, parsePage(page));
   return (
@@ -35,7 +37,7 @@ export default async function AdminStoriesPage({ searchParams }: PageProps<"/adm
           { header: "내용", wrap: true, cell: (s) => <LongText text={s.content} />, className: "max-w-xs" },
           { header: "연락처", cell: (s) => (s.contact_allowed && s.contact_info ? s.contact_info : "-") },
         ]}
-        actions={(s) => <SubmissionControls id={s.id} status={s.status} labels={STORY_STATUS_LABEL} updateAction={updateStoryStatus} deleteAction={deleteStory} />}
+        actions={(s) => <SubmissionControls id={s.id} status={s.status} labels={STORY_STATUS_LABEL} updateAction={updateStoryStatus} deleteAction={regular ? deleteStory : undefined} />}
         card={(s) => (
           <SubmissionCard
             badge={STORY_CATEGORY_LABEL[s.category]}
@@ -43,7 +45,7 @@ export default async function AdminStoriesPage({ searchParams }: PageProps<"/adm
             time={fmt(s.created_at)}
             text={s.content}
             contact={s.contact_allowed && s.contact_info ? s.contact_info : null}
-            controls={<SubmissionControls id={s.id} status={s.status} labels={STORY_STATUS_LABEL} updateAction={updateStoryStatus} deleteAction={deleteStory} />}
+            controls={<SubmissionControls id={s.id} status={s.status} labels={STORY_STATUS_LABEL} updateAction={updateStoryStatus} deleteAction={regular ? deleteStory : undefined} />}
           />
         )}
       />

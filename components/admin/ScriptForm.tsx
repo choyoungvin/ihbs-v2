@@ -9,7 +9,7 @@ import type { Script } from "@/types/database";
 import { FormError } from "./FormStatus";
 import { ScriptFileUpload } from "./ScriptFileUpload";
 
-export function ScriptForm({ script, broadcasts }: { script?: Script | null; broadcasts: { id: string; label: string }[] }) {
+export function ScriptForm({ script, broadcasts, canPublish = true }: { script?: Script | null; broadcasts: { id: string; label: string }[]; canPublish?: boolean }) {
   const [state, onSubmit, pending] = useNoResetAction(saveScript, undefined);
   const fe = state?.fieldErrors ?? {};
   const s = script;
@@ -42,7 +42,13 @@ export function ScriptForm({ script, broadcasts }: { script?: Script | null; bro
         <TextAreaField label="비고" name="notes" defaultValue={s?.notes ?? ""} optional maxLength={1000} rows={2} error={fe.notes} />
       </div>
       <div className="sm:col-span-2">
-        <CheckboxField name="is_public" defaultChecked={s?.is_public} label="공개 승인 (방송 종료 후 학생 화면에 자동 공개)" />
+        {canPublish ? (
+          <CheckboxField name="is_public" defaultChecked={s?.is_public} label="공개 승인 (방송 종료 후 학생 화면에 자동 공개)" />
+        ) : (
+          <p className="rounded-control bg-background px-4 py-3 text-caption text-muted">
+            공개 승인은 정국원부터 할 수 있어요. 지금: <b className="text-text">{s?.is_public ? "승인됨" : "승인 전"}</b>
+          </p>
+        )}
       </div>
       <div className="sm:col-span-2">
         <SubmitButton pending={pending} pendingText="저장 중…">{s ? "수정 저장" : "대본 추가"}</SubmitButton>

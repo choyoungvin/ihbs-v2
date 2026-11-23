@@ -14,7 +14,7 @@ const ITEMS = [
   { href: "/admin/song-requests", label: "신청곡" },
   { href: "/admin/notices", label: "공지" },
   { href: "/admin/members", label: "방송국원", superOnly: true },
-  { href: "/admin/settings", label: "설정" },
+  { href: "/admin/settings", label: "설정", regularOnly: true },
   { href: "/admin/account", label: "내 계정" },
 ];
 
@@ -32,10 +32,10 @@ const studentLink = (onClick?: () => void) => (
 const isActive = (pathname: string, href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
 /** PC: 왼쪽 세로 메뉴 / 모바일: 삼선 버튼 → 전체 화면 메뉴 (account: 이름·권한·로그아웃) */
-export function AdminNav({ isSuperAdmin, account }: { isSuperAdmin: boolean; account: ReactNode }) {
+export function AdminNav({ isSuperAdmin, isRegular, account }: { isSuperAdmin: boolean; isRegular: boolean; account: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const items = ITEMS.filter((i) => !i.superOnly || isSuperAdmin);
+  const items = ITEMS.filter((i) => (!("superOnly" in i) || isSuperAdmin) && (!("regularOnly" in i) || isRegular));
 
   useEffect(() => {
     if (!open) return;

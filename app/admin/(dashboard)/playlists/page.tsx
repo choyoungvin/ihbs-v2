@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isRegularViewer } from "@/lib/auth/session";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { FormCard } from "@/components/admin/FormCard";
@@ -24,6 +25,7 @@ export default async function AdminPlaylistsPage({
     msg,
     page: rawPage,
   } = await searchParams;
+  const regular = await isRegularViewer();
   const today = getKstDateString();
   const editDate =
     typeof rawEditDate === "string" && isValidDate(rawEditDate)
@@ -114,16 +116,18 @@ export default async function AdminPlaylistsPage({
                         >
                           수정
                         </LinkButton>
-                        <form action={deletePlaylistDate}>
-                          <input type="hidden" name="date" value={date} />
-                          <ConfirmButton
-                            message={`${formatKstDate(date)} 플레이리스트(${items.length}곡)를 모두 삭제할까요?`}
-                            variant="danger"
-                            confirmLabel="삭제"
-                          >
-                            삭제
-                          </ConfirmButton>
-                        </form>
+                        {regular && (
+                          <form action={deletePlaylistDate}>
+                            <input type="hidden" name="date" value={date} />
+                            <ConfirmButton
+                              message={`${formatKstDate(date)} 플레이리스트(${items.length}곡)를 모두 삭제할까요?`}
+                              variant="danger"
+                              confirmLabel="삭제"
+                            >
+                              삭제
+                            </ConfirmButton>
+                          </form>
+                        )}
                       </div>
                     </header>
                     <ol className="divide-y divide-line">

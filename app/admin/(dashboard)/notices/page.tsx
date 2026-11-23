@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isRegularViewer } from "@/lib/auth/session";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { FormCard } from "@/components/admin/FormCard";
@@ -16,26 +17,28 @@ export default async function AdminNoticesPage({
   searchParams,
 }: PageProps<"/admin/notices">) {
   const { edit, new: isNew, msg, page } = await searchParams;
+  const regular = await isRegularViewer();
   const [notices, editing] = await Promise.all([
     listNotices(parsePage(page)),
     typeof edit === "string" ? getNotice(edit) : null,
   ]);
 
   // 추가·수정 중에는 목록을 숨기고 그 화면에만 집중 (← 목록으로 버튼으로 돌아감)
-  const formOpen = Boolean(isNew || editing);
+  const formOpen = regular && Boolean(isNew || editing);
   return (
     <div>
       <AdminHeader
         eyebrow="Notice"
         title="공지 · 안내"
+        description={regular ? undefined : "공지 작성·수정은 정국원부터 할 수 있어요."}
         action={
-          formOpen ? undefined : (
+          formOpen || !regular ? undefined : (
             <LinkButton href="/admin/notices?new=1">+ 공지 추가</LinkButton>
           )
         }
         msg={msg}
       />
-      {(isNew || editing) && (
+      {formOpen && (
         <FormCard
           title={editing ? "공지 수정" : "공지 추가"}
           closeHref="/admin/notices"
@@ -78,7 +81,7 @@ export default async function AdminNoticesPage({
                   }),
               },
             ]}
-            actions={(n) => (
+            actions={regular ? (n) => (
               <>
                 <LinkButton
                   href={`/admin/notices?edit=${n.id}`}
@@ -97,7 +100,7 @@ export default async function AdminNoticesPage({
                   </ConfirmButton>
                 </form>
               </>
-            )}
+            ) : undefined}
           />
           <Pagination
             base="/admin/notices"

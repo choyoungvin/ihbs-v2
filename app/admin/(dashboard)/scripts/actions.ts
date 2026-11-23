@@ -1,6 +1,7 @@
 "use server";
 
-import { adminContext, dbErrorMessage, flash, type ActionState } from "@/lib/admin/crud";
+import { adminContext, ctxFlash, dbErrorMessage, flash, type ActionState } from "@/lib/admin/crud";
+import { isRegularStaff } from "@/lib/auth/permissions";
 import { occursOn } from "@/lib/broadcast/resolveStatus";
 import { formToObject, scriptSchema, uuid, zodFieldErrors } from "@/lib/validation/admin";
 import type { Broadcast } from "@/types/database";
@@ -17,7 +18,12 @@ export async function saveScript(_prev: ActionState, f: FormData): Promise<Actio
 
   const ctx = await adminContext();
   if (!ctx.ok) return { error: ctx.error };
-  const row = parsed.data;
+  const row: Partial<typeof parsed.data> = { ...parsed.data };
+  // 수습국원은 공개 승인을 바꿀 수 없다: 새 대본은 비공개, 수정할 때는 기존 값 유지 (DB 트리거가 다시 막음)
+  if (!isRegularStaff(ctx.profile)) {
+    if (id) delete row.is_public;
+    else row.is_public = false;
+  }
 
   if (row.broadcast_id) {
     const { data: b } = await ctx.supabase.from("broadcasts").select("*").eq("id", row.broadcast_id).maybeSingle<Broadcast>();
@@ -43,8 +49,8 @@ export async function saveScript(_prev: ActionState, f: FormData): Promise<Actio
 
 export async function deleteScript(f: FormData) {
   const id = uuid.safeParse(f.get("id"));
-  const ctx = await adminContext();
-  if (!ctx.ok) flash(PATH, ctx.error.includes("미리보기") ? "preview" : "forbidden");
+  const ctx = await adminContext("regular");
+  if (!ctx.ok) flash(PATH, ctxFlash(ctx.error));
   if (!id.success) flash(PATH, "error");
   const { data: old } = await ctx.supabase.from("scripts").select("file_path").eq("id", id.data).maybeSingle<{ file_path: string | null }>();
   const { error } = await ctx.supabase.from("scripts").delete().eq("id", id.data);

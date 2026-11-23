@@ -19,7 +19,8 @@ export function SubmissionControls({
   status: string;
   labels: Record<string, string>;
   updateAction: (f: FormData) => Promise<void>;
-  deleteAction: (f: FormData) => Promise<void>;
+  /** 없으면 삭제 버튼을 숨김 (수습국원) */
+  deleteAction?: (f: FormData) => Promise<void>;
 }) {
   return (
     <div className="flex w-full items-center justify-between gap-2 lg:w-64">
@@ -48,12 +49,14 @@ export function SubmissionControls({
           })}
         </div>
       </form>
-      <form action={deleteAction} className="flex">
-        <input type="hidden" name="id" value={id} />
-        <ConfirmButton message="이 접수 내용을 삭제할까요? 되돌릴 수 없어요." variant="danger" confirmLabel="삭제">
-          삭제
-        </ConfirmButton>
-      </form>
+      {deleteAction && (
+        <form action={deleteAction} className="flex">
+          <input type="hidden" name="id" value={id} />
+          <ConfirmButton message="이 접수 내용을 삭제할까요? 되돌릴 수 없어요." variant="danger" confirmLabel="삭제">
+            삭제
+          </ConfirmButton>
+        </form>
+      )}
     </div>
   );
 }

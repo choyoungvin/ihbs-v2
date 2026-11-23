@@ -14,7 +14,7 @@ const DESCRIPTIONS: Record<string, string> = {
 export async function saveSettings(_prev: ActionState, f: FormData): Promise<ActionState> {
   const parsed = settingsSchema.safeParse(formToObject(f, ["contact_email_public"]));
   if (!parsed.success) return { error: "입력 내용을 확인해 주세요.", fieldErrors: zodFieldErrors(parsed.error) };
-  const ctx = await adminContext();
+  const ctx = await adminContext("regular");
   if (!ctx.ok) return { error: ctx.error };
   const v = parsed.data;
   const rows = (Object.keys(DESCRIPTIONS) as (keyof typeof DESCRIPTIONS)[]).map((key) => ({

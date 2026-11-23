@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AdminNav } from "@/components/admin/AdminNav";
 import { LogoutButton } from "@/components/admin/LogoutButton";
 import { Banner } from "@/components/common/Banner";
-import { ROLE_LABEL, isSuperAdmin } from "@/lib/auth/permissions";
+import { ROLE_LABEL, TRAINEE, isRegularStaff, isSuperAdmin } from "@/lib/auth/permissions";
 import { requireStaffPage } from "@/lib/auth/session";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 
@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const profile = await requireStaffPage();
+  const roleLabel = profile.role === "staff" && profile.position === TRAINEE ? TRAINEE : ROLE_LABEL[profile.role];
   return (
     <div className="min-h-dvh w-full px-5 pb-[calc(var(--safe-bottom)+32px)] pt-[calc(var(--safe-top)+16px)] lg:flex lg:gap-8 lg:px-8">
       <aside className="lg:sticky lg:top-6 lg:h-fit lg:w-48 lg:shrink-0">
@@ -22,14 +23,15 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
             관리자
           </Link>
           <p className="hidden text-caption text-muted lg:mt-3 lg:block">
-            {profile.name} · {ROLE_LABEL[profile.role]}
+            {profile.name} · {roleLabel}
           </p>
           <AdminNav
             isSuperAdmin={isSuperAdmin(profile)}
+            isRegular={isRegularStaff(profile)}
             account={
               <div className="space-y-3">
                 <p className="text-center text-caption text-muted">
-                  {profile.name} · {ROLE_LABEL[profile.role]}
+                  {profile.name} · {roleLabel}
                 </p>
                 <LogoutButton />
               </div>

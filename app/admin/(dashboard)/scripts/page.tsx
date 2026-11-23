@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isRegularViewer } from "@/lib/auth/session";
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { ConfirmButton } from "@/components/admin/ConfirmButton";
 import { FormCard } from "@/components/admin/FormCard";
@@ -49,6 +50,7 @@ export default async function AdminScriptsPage({
   searchParams,
 }: PageProps<"/admin/scripts">) {
   const { edit, new: isNew, msg, page } = await searchParams;
+  const regular = await isRegularViewer();
   const [scripts, broadcasts, editing] = await Promise.all([
     listScripts(parsePage(page)),
     listBroadcasts(),
@@ -85,6 +87,7 @@ export default async function AdminScriptsPage({
             key={editing?.id ?? "new"}
             script={editing}
             broadcasts={options}
+            canPublish={regular}
           />
         </FormCard>
       )}
@@ -154,15 +157,17 @@ export default async function AdminScriptsPage({
                 >
                   수정
                 </LinkButton>
-                <form action={deleteScript}>
-                  <input type="hidden" name="id" value={s.id} />
-                  <ConfirmButton
-                    message={`'${s.title}' 대본과 첨부 파일을 삭제할까요? 되돌릴 수 없어요.`}
-                    variant="danger"
-                  >
-                    삭제
-                  </ConfirmButton>
-                </form>
+                {regular && (
+                  <form action={deleteScript}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <ConfirmButton
+                      message={`'${s.title}' 대본과 첨부 파일을 삭제할까요? 되돌릴 수 없어요.`}
+                      variant="danger"
+                    >
+                      삭제
+                    </ConfirmButton>
+                  </form>
+                )}
               </>
             )}
           />

@@ -116,3 +116,19 @@ export function formatKstClock(epochMs: number): string {
 export function formatKstDotDate(iso: string): string {
   return `${getKstDateString(new Date(iso)).replaceAll("-", ".")}.`;
 }
+
+/**
+ * 홈 '다음 방송 · ○○' 라벨: 1시간 안이면 "35분 후"(soon), 아니면 오늘 / 내일 / 목요일(6일 안) / 12월 1일 (월)
+ */
+export function nextBroadcastWhen(date: string, today: string, msUntilStart: number): { text: string; soon: boolean } {
+  if (date === today && msUntilStart <= 60 * 60_000) {
+    const min = Math.ceil(msUntilStart / 60_000);
+    return { text: min <= 1 ? "곧 시작" : `${min}분 후`, soon: true };
+  }
+  if (date === today) return { text: "오늘", soon: false };
+  if (date === addDays(today, 1)) return { text: "내일", soon: false };
+  const dow = weekdayLabel(dayOfWeekOf(date));
+  if (date <= addDays(today, 6)) return { text: `${dow}요일`, soon: false };
+  const [, m, d] = date.split("-").map(Number);
+  return { text: `${m}월 ${d}일 (${dow})`, soon: false };
+}

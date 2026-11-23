@@ -1,5 +1,5 @@
 import type { ResolvedOccurrence } from "@/lib/broadcast/resolveStatus";
-import { formatDuration, formatKstClock, formatKstDate } from "@/lib/time/kst";
+import { formatDuration, formatKstClock, nextBroadcastWhen } from "@/lib/time/kst";
 
 type Props = {
   nowMs: number;
@@ -40,20 +40,16 @@ export function OnAirBanner({ nowMs, onAir, next, hadToday, todayDate }: Props) 
     );
   }
 
-  const nextIsToday = next?.date === todayDate;
+  // A안: 코너명이 큰 글씨, 언제 하는지는 위 작은 라벨 (1시간 안이면 'N분 후'를 강조)
+  const when = next ? nextBroadcastWhen(next.date, todayDate, next.msUntilStart) : null;
   return (
     <section aria-label="현재 방송 상태" className="rounded-card bg-brand p-5 text-white">
-      <p className="text-caption font-bold opacity-80">
-        {nextIsToday ? "다음 방송" : hadToday ? "오늘 방송 종료" : "오늘은 방송이 없어요"}
-      </p>
-      {next ? (
+      {next && when ? (
         <>
-          {nextIsToday ? (
-            <p className="mt-2 text-3xl font-bold tabular-nums">{formatDuration(next.msUntilStart)} 후</p>
-          ) : (
-            <p className="mt-2 text-body font-semibold opacity-90">다음 방송 · {formatKstDate(next.date)}</p>
-          )}
-          <h2 className="mt-1 text-title font-bold">{next.broadcast.corner_name || next.broadcast.title}</h2>
+          <p className="text-caption font-bold text-white/80">
+            다음 방송 · <span className={when.soon ? "text-[#ffb4b0]" : undefined}>{when.text}</span>
+          </p>
+          <h2 className="mt-1.5 text-title font-bold">{next.broadcast.corner_name || next.broadcast.title}</h2>
           <p className="mt-1 text-caption text-white/75">
             <span className="font-mono">
               {formatKstClock(next.startMs)} — {formatKstClock(next.endMs)}
@@ -62,7 +58,10 @@ export function OnAirBanner({ nowMs, onAir, next, hadToday, todayDate }: Props) 
           </p>
         </>
       ) : (
-        <p className="mt-2 text-body opacity-90">예정된 방송이 없습니다.</p>
+        <>
+          <p className="text-caption font-bold text-white/80">{hadToday ? "오늘 방송 종료" : "다음 방송"}</p>
+          <p className="mt-1.5 text-body opacity-90">예정된 방송이 없어요.</p>
+        </>
       )}
     </section>
   );

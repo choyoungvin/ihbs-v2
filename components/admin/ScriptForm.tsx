@@ -2,7 +2,7 @@
 
 import { saveScript } from "@/app/admin/(dashboard)/scripts/actions";
 import { Banner } from "@/components/common/Banner";
-import { CheckboxField, SelectField, TextAreaField, TextField } from "@/components/forms/Field";
+import { CheckboxField, SelectField, TextField } from "@/components/forms/Field";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { useNoResetAction } from "@/components/forms/useNoResetAction";
 import type { Script } from "@/types/database";
@@ -14,7 +14,7 @@ export function ScriptForm({ script, broadcasts, canPublish = true }: { script?:
   const fe = state?.fieldErrors ?? {};
   const s = script;
   return (
-    <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
+    <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
       {s && <input type="hidden" name="id" value={s.id} />}
       <div className="space-y-2 sm:col-span-2">
         <Banner tone="info">방송 종료 후 자동 공개됩니다. 개인정보와 가사를 확인한 뒤 공개 승인을 체크하세요.</Banner>
@@ -32,14 +32,11 @@ export function ScriptForm({ script, broadcasts, canPublish = true }: { script?:
       <TextField label="방송 날짜" name="broadcast_date" type="date" defaultValue={s?.broadcast_date ?? ""} error={fe.broadcast_date} />
       <TextField label="코너명" name="corner_name" defaultValue={s?.corner_name ?? ""} optional maxLength={50} error={fe.corner_name} />
       <TextField label="작성자" name="writer" defaultValue={s?.writer ?? ""} optional maxLength={50} error={fe.writer} />
-      <div className="sm:col-span-2">
-        <TextAreaField label="텍스트 대본" name="script_content" defaultValue={s?.script_content ?? ""} optional maxLength={50000} rows={10} error={fe.script_content} />
-      </div>
+      {/* 텍스트 대본·비고 칸은 화면에서 뺐음: 예전 대본에 적힌 값은 그대로 유지 */}
+      <input type="hidden" name="script_content" value={s?.script_content ?? ""} />
+      <input type="hidden" name="notes" value={s?.notes ?? ""} />
       <div className="sm:col-span-2">
         <ScriptFileUpload initialPath={s?.file_path} initialName={s?.file_name} error={fe.file_path} />
-      </div>
-      <div className="sm:col-span-2">
-        <TextAreaField label="비고" name="notes" defaultValue={s?.notes ?? ""} optional maxLength={1000} rows={2} error={fe.notes} />
       </div>
       <div className="sm:col-span-2">
         {canPublish ? (

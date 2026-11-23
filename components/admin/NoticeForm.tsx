@@ -13,7 +13,7 @@ export function NoticeForm({ notice }: { notice?: Notice | null }) {
   const fe = state?.fieldErrors ?? {};
   const n = notice;
   return (
-    <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
+    <form onSubmit={onSubmit} className="grid grid-cols-1 gap-4 sm:grid-cols-2" noValidate>
       {n && <input type="hidden" name="id" value={n.id} />}
       <div className="sm:col-span-2">
         <FormError state={state} />

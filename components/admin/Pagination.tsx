@@ -2,11 +2,12 @@ import Link from "next/link";
 import { pageWindow } from "@/lib/admin/pagination";
 
 /** 번호로 넘기는 페이지 이동 (10개씩 묶음, ‹ › 로 이전/다음). 필터(params)는 유지한다 */
-export function Pagination({ base, page, totalPages, params = {} }: { base: string; page: number; totalPages: number; params?: Record<string, string | undefined> }) {
+/** param: 한 화면에 목록이 둘이면 서로 다른 이름(예: logPage)으로 페이지를 따로 넘긴다 */
+export function Pagination({ base, page, totalPages, params = {}, param = "page" }: { base: string; page: number; totalPages: number; params?: Record<string, string | undefined>; param?: string }) {
   if (totalPages <= 1) return null;
   const href = (p: number) => {
     const q = new URLSearchParams(Object.entries(params).filter((e): e is [string, string] => !!e[1]));
-    if (p > 1) q.set("page", String(p));
+    if (p > 1) q.set(param, String(p));
     const s = q.toString();
     return s ? `${base}?${s}` : base;
   };

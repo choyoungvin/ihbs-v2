@@ -26,7 +26,7 @@ export function OnAirBanner({ nowMs, onAir, next, hadToday, todayDate }: Props) 
             {formatKstClock(onAir.startMs)} — {formatKstClock(onAir.endMs)}
           </p>
         </div>
-        <h2 className="mt-3 text-title font-bold">{b.title}</h2>
+        <h2 className="mt-3 text-title font-bold">{b.corner_name || b.title}</h2>
         {b.host && <p className="text-caption text-white/75">진행 {b.host}</p>}
         <p className="mt-4 text-3xl font-bold tabular-nums">
           {formatDuration(onAir.endMs - nowMs)} <span className="text-body font-medium text-white/75">남음</span>
@@ -53,7 +53,7 @@ export function OnAirBanner({ nowMs, onAir, next, hadToday, todayDate }: Props) 
           ) : (
             <p className="mt-2 text-body font-semibold opacity-90">다음 방송 · {formatKstDate(next.date)}</p>
           )}
-          <h2 className="mt-1 text-title font-bold">{next.broadcast.title}</h2>
+          <h2 className="mt-1 text-title font-bold">{next.broadcast.corner_name || next.broadcast.title}</h2>
           <p className="mt-1 text-caption text-white/75">
             <span className="font-mono">
               {formatKstClock(next.startMs)} — {formatKstClock(next.endMs)}

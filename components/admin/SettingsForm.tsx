@@ -25,7 +25,7 @@ export function SettingsForm({ values, contactPublic }: { values: Record<string,
         defaultValue={values.instagram_url}
         optional
         placeholder="https://www.instagram.com/계정"
-        hint="하단 인스타그램 탭과 맨 아래 정보에 이 주소가 연결돼요. 비워 두면 '준비 중'으로 표시돼요."
+        hint="홈 바로가기(QUICK)와 맨 아래 정보에 이 주소가 연결돼요. 비워 두면 '준비 중'으로 표시돼요."
         error={fe.instagram_url}
       />
       <TextField label="대표 이메일" name="contact_email" type="email" defaultValue={values.contact_email} optional maxLength={100} error={fe.contact_email} />

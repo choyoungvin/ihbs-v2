@@ -22,10 +22,10 @@ export function SubmissionControls({
   deleteAction: (f: FormData) => Promise<void>;
 }) {
   return (
-    <div className="flex w-full flex-col gap-2 lg:w-72">
+    <div className="flex w-full items-center justify-between gap-2 lg:w-64">
       <form action={updateAction}>
         <input type="hidden" name="id" value={id} />
-        <div role="group" aria-label="상태 변경 (누르면 바로 저장)" className="grid grid-cols-2 gap-2">
+        <div role="group" aria-label="상태 변경 (누르면 바로 저장)" className="flex gap-1.5">
           {Object.entries(labels).map(([value, label]) => {
             const current = value === status;
             const tone = TONE[value] ?? TONE.confirmed;
@@ -37,18 +37,18 @@ export function SubmissionControls({
                 value={value}
                 disabled={current}
                 aria-pressed={current}
-                className={`touch-target flex min-h-11 items-center justify-center gap-2 rounded-control px-2 text-caption font-semibold whitespace-nowrap ring-1 transition active:scale-[0.97] ${
+                className={`touch-target flex min-h-9 items-center justify-center gap-1.5 rounded-full px-3 text-caption font-semibold whitespace-nowrap ring-1 transition active:scale-[0.97] ${
                   current ? tone.on : "bg-surface text-text ring-line"
                 }`}
               >
-                <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${current ? "bg-white" : tone.dot}`} />
+                <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${current ? "bg-white" : tone.dot}`} />
                 {label}
               </button>
             );
           })}
         </div>
       </form>
-      <form action={deleteAction} className="flex justify-end">
+      <form action={deleteAction} className="flex">
         <input type="hidden" name="id" value={id} />
         <ConfirmButton message="이 접수 내용을 삭제할까요? 되돌릴 수 없어요." variant="danger" confirmLabel="삭제">
           삭제

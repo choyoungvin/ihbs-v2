@@ -7,50 +7,104 @@ import { Pagination } from "@/components/admin/Pagination";
 import { ResponsiveTable } from "@/components/admin/ResponsiveTable";
 import { parsePage } from "@/lib/admin/pagination";
 import { LinkButton } from "@/components/common/Button";
-import { requireStaffPage } from "@/lib/auth/session";
 import { getNotice, listNotices } from "@/lib/supabase/adminQueries";
 import { deleteNotice } from "./actions";
 
 export const metadata: Metadata = { title: "공지" };
 
-export default async function AdminNoticesPage({ searchParams }: PageProps<"/admin/notices">) {
+export default async function AdminNoticesPage({
+  searchParams,
+}: PageProps<"/admin/notices">) {
   const { edit, new: isNew, msg, page } = await searchParams;
-  const [profile, notices, editing] = await Promise.all([requireStaffPage(), listNotices(parsePage(page)), typeof edit === "string" ? getNotice(edit) : null]);
+  const [notices, editing] = await Promise.all([
+    listNotices(parsePage(page)),
+    typeof edit === "string" ? getNotice(edit) : null,
+  ]);
 
+  // 추가·수정 중에는 목록을 숨기고 그 화면에만 집중 (← 목록으로 버튼으로 돌아감)
+  const formOpen = Boolean(isNew || editing);
   return (
     <div>
-      <AdminHeader eyebrow="Notice" title="공지 & 안내" action={<LinkButton href="/admin/notices?new=1">+ 공지 추가</LinkButton>} msg={msg} />
+      <AdminHeader
+        eyebrow="Notice"
+        title="공지 & 안내"
+        action={
+          formOpen ? undefined : (
+            <LinkButton href="/admin/notices?new=1">+ 공지 추가</LinkButton>
+          )
+        }
+        msg={msg}
+      />
       {(isNew || editing) && (
-        <FormCard title={editing ? "공지 수정" : "공지 추가"} closeHref="/admin/notices">
-          <NoticeForm key={editing?.id ?? "new"} notice={editing} defaultAuthor={profile.name} />
+        <FormCard
+          title={editing ? "공지 수정" : "공지 추가"}
+          closeHref="/admin/notices"
+        >
+          <NoticeForm
+            key={editing?.id ?? "new"}
+            notice={editing}
+          />
         </FormCard>
       )}
-      <ResponsiveTable
-        rows={notices.rows}
-        empty="등록된 공지가 없어요."
-        cardTitle={(n) => n.title}
-        columns={[
-          { header: "제목", wrap: true, cell: (n) => <span className="font-semibold">{n.title}</span>, hideOnCard: true },
-          { header: "카테고리", cell: (n) => n.category ?? "-" },
-          { header: "작성자", cell: (n) => n.author ?? "-" },
-          { header: "공개", cell: (n) => (n.is_public ? <span className="text-success">공개</span> : <span className="text-muted">비공개</span>) },
-          { header: "수정일", cell: (n) => new Date(n.updated_at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" }) },
-        ]}
-        actions={(n) => (
-          <>
-            <LinkButton href={`/admin/notices?edit=${n.id}`} variant="secondary" size="sm">
-              수정
-            </LinkButton>
-            <form action={deleteNotice}>
-              <input type="hidden" name="id" value={n.id} />
-              <ConfirmButton message={`'${n.title}' 공지를 삭제할까요?`} variant="danger">
-                삭제
-              </ConfirmButton>
-            </form>
-          </>
-        )}
-      />
-      <Pagination base="/admin/notices" page={notices.page} totalPages={notices.totalPages} />
+      {!formOpen && (
+        <>
+          <ResponsiveTable
+            rows={notices.rows}
+            empty="등록된 공지가 없어요."
+            cardTitle={(n) => n.title}
+            columns={[
+              {
+                header: "제목",
+                wrap: true,
+                cell: (n) => <span className="font-semibold">{n.title}</span>,
+                hideOnCard: true,
+              },
+              { header: "카테고리", cell: (n) => n.category ?? "-" },
+              {
+                header: "공개",
+                cell: (n) =>
+                  n.is_public ? (
+                    <span className="text-success">공개</span>
+                  ) : (
+                    <span className="text-muted">비공개</span>
+                  ),
+              },
+              {
+                header: "수정일",
+                cell: (n) =>
+                  new Date(n.updated_at).toLocaleDateString("ko-KR", {
+                    timeZone: "Asia/Seoul",
+                  }),
+              },
+            ]}
+            actions={(n) => (
+              <>
+                <LinkButton
+                  href={`/admin/notices?edit=${n.id}`}
+                  variant="secondary"
+                  size="sm"
+                >
+                  수정
+                </LinkButton>
+                <form action={deleteNotice}>
+                  <input type="hidden" name="id" value={n.id} />
+                  <ConfirmButton
+                    message={`'${n.title}' 공지를 삭제할까요?`}
+                    variant="danger"
+                  >
+                    삭제
+                  </ConfirmButton>
+                </form>
+              </>
+            )}
+          />
+          <Pagination
+            base="/admin/notices"
+            page={notices.page}
+            totalPages={notices.totalPages}
+          />
+        </>
+      )}
     </div>
   );
 }

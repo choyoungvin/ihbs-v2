@@ -1,13 +1,12 @@
 import { z } from "zod";
 
-export const SUBMISSION_TYPES = ["story", "song", "congratulation", "concern", "report"] as const;
+// 학생이 고를 수 있는 종류 (축하·고민은 뺐음. 예전에 받은 축하·고민 사연은 관리자 화면에 그대로 보임)
+export const SUBMISSION_TYPES = ["story", "song", "report"] as const;
 export type SubmissionType = (typeof SUBMISSION_TYPES)[number];
 
 export const SUBMISSION_TYPE_LABEL: Record<SubmissionType, string> = {
   story: "사연",
   song: "신청곡",
-  congratulation: "축하",
-  concern: "고민",
   report: "제보",
 };
 

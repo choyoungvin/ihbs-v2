@@ -11,6 +11,7 @@ import { AutoRefresh } from "@/components/layout/AutoRefresh";
 import { getNextBroadcast, getNextChangeAt, getOnAir, getTodayBroadcasts } from "@/lib/broadcast/resolveStatus";
 import { groupPlaylists } from "@/lib/playlist/group";
 import { getBroadcasts, getPlaylists, getPublicNotices, getPublicSettings } from "@/lib/supabase/queries";
+import { safeInstagramUrl } from "@/lib/security/safeExternalUrl";
 import { formatKstDate, formatKstDateEn, getKstNow } from "@/lib/time/kst";
 
 export const dynamic = "force-dynamic";
@@ -62,7 +63,7 @@ export default async function HomePage() {
 
       <section>
         <SectionTitle eyebrow="Quick">바로가기</SectionTitle>
-        <ShortcutGrid />
+        <ShortcutGrid instagramUrl={safeInstagramUrl(settings.instagram_url)} />
       </section>
 
       <section>

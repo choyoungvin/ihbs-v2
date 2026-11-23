@@ -45,9 +45,9 @@ function StatusButton({ id, status, label, message, variant = "secondary" }: { i
 
 export default async function MembersPage({ searchParams }: PageProps<"/admin/members">) {
   const me = await requireSuperAdminPage();
-  const { tab: rawTab, msg, page } = await searchParams;
+  const { tab: rawTab, msg, page, logPage } = await searchParams;
   const tab: AccountStatus = TABS.includes(rawTab as AccountStatus) ? (rawTab as AccountStatus) : "pending";
-  const [members, logs] = await Promise.all([listMembers(tab, parsePage(page)), listAuditLogs()]);
+  const [members, logs] = await Promise.all([listMembers(tab, parsePage(page)), listAuditLogs(parsePage(logPage))]);
 
   const actions = (m: Profile) => {
     const self = m.id === me.id;
@@ -119,9 +119,9 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
       <Pagination base="/admin/members" params={{ tab }} page={members.page} totalPages={members.totalPages} />
 
       <SectionTitle eyebrow="Log">최근 감사 로그</SectionTitle>
-      {logs.length ? (
+      {logs.rows.length ? (
         <ul className="divide-y divide-line rounded-card bg-surface text-caption shadow-card">
-          {logs.map((l) => (
+          {logs.rows.map((l) => (
             <li key={l.id} className="flex flex-wrap gap-x-3 gap-y-1 px-4 py-3">
               <span className="text-muted">{fmt(l.created_at)}</span>
               <span className="font-semibold">{ACTION_LABEL[l.action] ?? l.action}</span>
@@ -133,6 +133,7 @@ export default async function MembersPage({ searchParams }: PageProps<"/admin/me
       ) : (
         <p className="text-caption text-muted">기록이 없어요.</p>
       )}
+      <Pagination base="/admin/members" params={{ tab, page: typeof page === "string" ? page : undefined }} param="logPage" page={logs.page} totalPages={logs.totalPages} />
     </div>
   );
 }

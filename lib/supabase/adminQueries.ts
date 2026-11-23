@@ -121,12 +121,17 @@ export async function listMembers(status: AccountStatus, page: number): Promise<
   return checkPage(await (await db()).from("profiles").select("*", { count: "exact" }).eq("status", status).order("created_at", { ascending: false }).range(...range(page)), page, "profiles");
 }
 
-export async function listAuditLogs(limit = 30): Promise<(AuditLog & { actor: { name: string; student_id: string } | null })[]> {
-  if (!isSupabaseConfigured()) return [];
-  return check(
-    await (await db()).from("admin_audit_logs").select("*, actor:profiles!admin_audit_logs_actor_id_fkey(name, student_id)").order("created_at", { ascending: false }).limit(limit),
-    "audit",
-  );
+export const AUDIT_PAGE_SIZE = 10;
+
+export async function listAuditLogs(page: number): Promise<Paged<AuditLog & { actor: { name: string; student_id: string } | null }>> {
+  if (!isSupabaseConfigured()) return pageOf([], page);
+  const res = await (await db())
+    .from("admin_audit_logs")
+    .select("*, actor:profiles!admin_audit_logs_actor_id_fkey(name, student_id)", { count: "exact" })
+    .order("created_at", { ascending: false })
+    .range((page - 1) * AUDIT_PAGE_SIZE, page * AUDIT_PAGE_SIZE - 1);
+  if (res.error?.code === "PGRST103") return { rows: [], page, totalPages: countPages(res.count ?? 0, AUDIT_PAGE_SIZE) };
+  return { rows: check(res, "audit"), page, totalPages: countPages(res.count ?? 0, AUDIT_PAGE_SIZE) };
 }
 
 async function count(table: string, filter?: [string, string]): Promise<number> {

@@ -2,7 +2,6 @@ import { BottomTabBar } from "@/components/layout/BottomTabBar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { getTodayBroadcasts } from "@/lib/broadcast/resolveStatus";
 import { getBroadcasts, getPublicSettings } from "@/lib/supabase/queries";
-import { safeInstagramUrl } from "@/lib/security/safeExternalUrl";
 
 export default async function PublicLayout({ children }: LayoutProps<"/">) {
   // 편성표를 못 불러와도 탭바는 떠야 하므로 실패 시 빈 목록 (각 페이지가 오류를 따로 보여 준다)
@@ -17,7 +16,7 @@ export default async function PublicLayout({ children }: LayoutProps<"/">) {
         {children}
         <SiteFooter settings={settings} />
       </main>
-      <BottomTabBar instagramUrl={safeInstagramUrl(settings.instagram_url)} liveWindows={liveWindows} />
+      <BottomTabBar liveWindows={liveWindows} />
     </>
   );
 }

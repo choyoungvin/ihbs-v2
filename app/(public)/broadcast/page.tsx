@@ -61,7 +61,7 @@ export default async function BroadcastPage() {
               {list.length ? (
                 <div className="space-y-2">
                   {list.map((o) => (
-                    <BroadcastCard key={o.broadcast.id} broadcast={o.broadcast} status={statusAt(o, kst.epochMs)} showDescription={false} />
+                    <BroadcastCard key={o.broadcast.id} broadcast={o.broadcast} status={statusAt(o, kst.epochMs)} />
                   ))}
                 </div>
               ) : (
@@ -81,7 +81,7 @@ export default async function BroadcastPage() {
               return (
                 <div key={b.id}>
                   <p className="mb-1 text-caption font-semibold text-muted">{formatKstDate(b.broadcast_date!)}</p>
-                  <BroadcastCard broadcast={b} status={statusAt(occ, kst.epochMs)} showDescription={false} />
+                  <BroadcastCard broadcast={b} status={statusAt(occ, kst.epochMs)} />
                 </div>
               );
             })}

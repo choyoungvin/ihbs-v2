@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { HomeIcon, InstagramIcon, MailIcon, MusicIcon, RadioIcon } from "@/components/common/Icons";
+import { HomeIcon, MailIcon, MusicIcon, RadioIcon } from "@/components/common/Icons";
 
 const TABS = [
   { href: "/", label: "홈", Icon: HomeIcon },
@@ -31,17 +31,10 @@ function useOnAir(liveWindows: [number, number][]) {
   return onAir;
 }
 
-/** instagramUrl 은 서버에서 safeInstagramUrl() 로 검증된 값만 전달된다. */
-export function BottomTabBar({ instagramUrl, liveWindows }: { instagramUrl: string | null; liveWindows: [number, number][] }) {
+export function BottomTabBar({ liveWindows }: { liveWindows: [number, number][] }) {
   const pathname = usePathname();
-  const [toast, setToast] = useState(false);
   const onAir = useOnAir(liveWindows);
 
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(false), 2200);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   return (
     <>
@@ -70,39 +63,10 @@ export function BottomTabBar({ instagramUrl, liveWindows }: { instagramUrl: stri
               </li>
             );
           })}
-          <li className="flex flex-1">
-            {instagramUrl ? (
-              <a
-                href={instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${itemClass} text-muted`}
-                aria-label="방송국 인스타그램 (새 창)"
-              >
-                <InstagramIcon width={24} height={24} />
-                <span>Instagram</span>
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setToast(true)}
-                className={`${itemClass} text-muted`}
-                aria-label="인스타그램 (준비 중)"
-              >
-                <InstagramIcon width={24} height={24} />
-                <span>Instagram</span>
-              </button>
-            )}
-          </li>
+          {/* 다섯 번째 자리는 비워 둠 (나중에 넣을 메뉴 자리, 탭 너비 유지) */}
+          <li className="flex flex-1" aria-hidden="true" />
         </ul>
       </nav>
-      <div aria-live="polite" className="pointer-events-none fixed inset-x-0 above-tabbar z-50 flex justify-center px-4">
-        {toast && (
-          <p className="rounded-full bg-text/90 px-4 py-2.5 text-caption text-white shadow-card">
-            인스타그램은 준비 중입니다. 잠시 후 다시 이용해 주세요.
-          </p>
-        )}
-      </div>
     </>
   );
 }

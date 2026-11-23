@@ -111,3 +111,8 @@ export function formatKstClock(epochMs: number): string {
   const s = shifted(epochMs);
   return `${pad(s.getUTCHours())}:${pad(s.getUTCMinutes())}`;
 }
+
+/** ISO 시각 → "2026.11.23." (한국 시간, 게시판 작성일) */
+export function formatKstDotDate(iso: string): string {
+  return `${getKstDateString(new Date(iso)).replaceAll("-", ".")}.`;
+}

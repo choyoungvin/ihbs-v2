@@ -83,8 +83,8 @@ export const ChevronRightIcon = (p: IconProps) => (
 
 export const MegaphoneIcon = (p: IconProps) => (
   <Base {...p}>
-    <path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z" />
-    <path d="M17 9a4 4 0 0 1 0 6" />
+    <path d="m3 11 18-5v12L3 14v-3z" />
+    <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
   </Base>
 );
 

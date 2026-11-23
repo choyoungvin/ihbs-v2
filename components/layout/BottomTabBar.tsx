@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { HomeIcon, MailIcon, MegaphoneIcon, MusicIcon, RadioIcon } from "@/components/common/Icons";
+import { HomeIcon, ListIcon, MailIcon, MegaphoneIcon, RadioIcon } from "@/components/common/Icons";
 
 const TABS = [
   { href: "/", label: "홈", Icon: HomeIcon },
   { href: "/broadcast", label: "방송", Icon: RadioIcon },
   { href: "/request", label: "사연·신청곡", Icon: MailIcon },
-  { href: "/playlist", label: "플레이리스트", Icon: MusicIcon },
-  { href: "/notices", label: "공지", Icon: MegaphoneIcon },
+  { href: "/playlist", label: "플레이리스트", Icon: ListIcon },
+  { href: "/notices", label: "공지·안내", Icon: MegaphoneIcon },
 ] as const;
 
 function isActive(pathname: string, href: string) {

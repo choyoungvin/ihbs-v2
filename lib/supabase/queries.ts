@@ -52,3 +52,31 @@ export async function getPublicNotices(limit = 20): Promise<Notice[]> {
   if (error) throw new DataLoadError("notices");
   return (data ?? []) as Notice[];
 }
+
+const NOTICE_PAGE_SIZE = 10;
+const isUuid = (id: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+/** 공지 게시판 한 페이지 + 전체 개수 (번호 매기기용) */
+export async function getPublicNoticePage(page: number): Promise<{ rows: Notice[]; total: number; totalPages: number }> {
+  const pages = (total: number) => Math.max(1, Math.ceil(total / NOTICE_PAGE_SIZE));
+  if (!isSupabaseConfigured()) return { rows: fallbackNotices, total: fallbackNotices.length, totalPages: 1 };
+  const from = (page - 1) * NOTICE_PAGE_SIZE;
+  const { data, error, count } = await publicClient()
+    .from("notices")
+    .select("*", { count: "exact" })
+    .eq("is_public", true)
+    .order("created_at", { ascending: false })
+    .range(from, from + NOTICE_PAGE_SIZE - 1);
+  // PGRST103: 없는 페이지 → 빈 목록
+  if (error?.code === "PGRST103") return { rows: [], total: count ?? 0, totalPages: pages(count ?? 0) };
+  if (error) throw new DataLoadError("notices");
+  return { rows: (data ?? []) as Notice[], total: count ?? 0, totalPages: pages(count ?? 0) };
+}
+
+export async function getPublicNotice(id: string): Promise<Notice | null> {
+  if (!isSupabaseConfigured()) return fallbackNotices.find((n) => n.id === id) ?? null;
+  if (!isUuid(id)) return null;
+  const { data, error } = await publicClient().from("notices").select("*").eq("id", id).eq("is_public", true).maybeSingle<Notice>();
+  if (error) throw new DataLoadError("notices");
+  return data;
+}

@@ -113,6 +113,8 @@ export interface Notice {
   category: string | null;
   author: string | null;
   is_public: boolean;
+  /** 0007 마이그레이션 전에는 없을 수 있음 */
+  attachments?: { path: string; name: string; size: number }[];
   created_at: string;
   updated_at: string;
 }

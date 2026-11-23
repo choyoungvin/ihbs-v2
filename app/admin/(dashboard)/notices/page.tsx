@@ -27,7 +27,7 @@ export default async function AdminNoticesPage({
     <div>
       <AdminHeader
         eyebrow="Notice"
-        title="공지 & 안내"
+        title="공지 · 안내"
         action={
           formOpen ? undefined : (
             <LinkButton href="/admin/notices?new=1">+ 공지 추가</LinkButton>
@@ -69,6 +69,7 @@ export default async function AdminNoticesPage({
                     <span className="text-muted">비공개</span>
                   ),
               },
+              { header: "첨부", cell: (n) => (n.attachments?.length ? `📎 ${n.attachments.length}` : "-") },
               {
                 header: "수정일",
                 cell: (n) =>

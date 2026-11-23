@@ -1,26 +1,52 @@
 import type { Metadata } from "next";
-import { NoticeCard } from "@/components/cards/NoticeCard";
+import Link from "next/link";
+import { Pagination } from "@/components/admin/Pagination";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/States";
-import { getPublicNotices } from "@/lib/supabase/queries";
+import { parsePage } from "@/lib/admin/pagination";
+import { getPublicNoticePage } from "@/lib/supabase/queries";
+import { formatKstDotDate } from "@/lib/time/kst";
 
-export const metadata: Metadata = { title: "공지 & 안내" };
+export const metadata: Metadata = { title: "공지 · 안내" };
 export const dynamic = "force-dynamic";
 
-export default async function NoticesPage() {
-  const notices = await getPublicNotices(50);
+const NOTICE_PAGE_SIZE = 10;
+
+export default async function NoticesPage({ searchParams }: PageProps<"/notices">) {
+  const page = parsePage((await searchParams).page);
+  const { rows, total, totalPages } = await getPublicNoticePage(page);
   return (
     <div>
-      <PageHeader eyebrow="Notice" title="공지 & 안내" description="제목을 누르면 내용이 펼쳐져요." />
-      {notices.length ? (
-        <div className="space-y-2">
-          {notices.map((n) => (
-            <NoticeCard key={n.id} notice={n} />
-          ))}
-        </div>
-      ) : (
+      <PageHeader eyebrow="Notice" title="공지 · 안내" />
+      {rows.length === 0 ? (
         <EmptyState title="등록된 공지가 없어요" />
+      ) : (
+        <div className="overflow-hidden rounded-card bg-surface shadow-card">
+          <div className="grid grid-cols-[2.75rem_1fr_auto] gap-3 border-b border-line bg-background px-4 py-2.5 text-caption font-semibold text-muted">
+            <span className="text-center">번호</span>
+            <span>제목</span>
+            <span>작성일</span>
+          </div>
+          <ul className="divide-y divide-line">
+            {rows.map((n, i) => (
+              <li key={n.id}>
+                <Link href={`/notices/${n.id}`} className="grid min-h-14 grid-cols-[2.75rem_1fr_auto] items-center gap-3 px-4 py-3 active:bg-brand-soft">
+                  <span className="text-center font-mono text-caption text-muted">{total - (page - 1) * NOTICE_PAGE_SIZE - i}</span>
+                  <span className="min-w-0">
+                    <span className="line-clamp-2 text-[0.9375rem] font-semibold leading-snug">
+                      {n.category && <span className="mr-1.5 text-brand">[{n.category}]</span>}
+                      {n.title}
+                    </span>
+                    {!!n.attachments?.length && <span className="mt-0.5 block text-caption text-muted">📎 첨부 {n.attachments.length}</span>}
+                  </span>
+                  <span className="font-mono text-caption text-muted">{formatKstDotDate(n.created_at)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
+      <Pagination base="/notices" page={page} totalPages={totalPages} />
     </div>
   );
 }

@@ -1,0 +1,81 @@
+"use client";
+
+import { useState } from "react";
+import { createBrowserSupabase } from "@/lib/supabase/client";
+import { inputClass } from "@/components/forms/Field";
+import {
+  MAX_NOTICE_FILES,
+  NOTICE_FILE_BUCKET,
+  formatBytes,
+  noticeFileExt,
+  noticeFileMime,
+  validateNoticeFile,
+  type NoticeAttachment,
+} from "@/lib/notices/attachments";
+
+/** 공지 첨부파일: 비공개 버킷에 바로 올리고(무작위 이름), 목록은 숨은 칸(JSON)으로 저장 시 함께 보낸다 */
+export function NoticeAttachmentsUpload({ initial }: { initial: NoticeAttachment[] }) {
+  const [files, setFiles] = useState(initial);
+  const [status, setStatus] = useState<{ tone: "error" | "info"; text: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function onChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!picked.length) return;
+    if (files.length + picked.length > MAX_NOTICE_FILES) return setStatus({ tone: "error", text: `첨부파일은 ${MAX_NOTICE_FILES}개까지 올릴 수 있어요.` });
+    for (const f of picked) {
+      const problem = validateNoticeFile(f);
+      if (problem) return setStatus({ tone: "error", text: `${f.name}: ${problem}` });
+    }
+    const supabase = createBrowserSupabase();
+    if (!supabase) return setStatus({ tone: "error", text: "미리보기 모드에서는 파일을 올릴 수 없어요." });
+    setBusy(true);
+    setStatus({ tone: "info", text: "업로드 중…" });
+    const added: NoticeAttachment[] = [];
+    for (const f of picked) {
+      const ext = noticeFileExt(f.name)!;
+      const path = `${crypto.randomUUID()}.${ext}`;
+      const mime = noticeFileMime(ext);
+      // File 을 그대로 넘기면 브라우저가 준 형식(한글·엑셀은 빈 값일 때가 있음)이 가서 버킷에서 거절된다 → 형식을 고정한 Blob 으로
+      const { error } = await supabase.storage.from(NOTICE_FILE_BUCKET).upload(path, f.slice(0, f.size, mime), { contentType: mime, upsert: false });
+      if (error) {
+        console.error("[notices] upload failed", error.message);
+        setFiles((prev) => [...prev, ...added]);
+        setBusy(false);
+        return setStatus({ tone: "error", text: `${f.name}: 업로드하지 못했어요. 형식과 용량(10MB 이하)을 확인해 주세요.` });
+      }
+      added.push({ path, name: f.name.normalize("NFC").slice(0, 200), size: f.size });
+    }
+    setFiles((prev) => [...prev, ...added]);
+    setBusy(false);
+    setStatus({ tone: "info", text: "업로드 완료! 아래 저장 버튼을 눌러야 반영돼요." });
+  }
+
+  return (
+    <div className="space-y-2">
+      <label htmlFor="notice-files" className="block text-caption font-semibold">
+        첨부파일 <span className="font-normal text-muted">(선택 · 이미지, PDF, 워드, 엑셀, 한글 등 · 파일당 10MB, 최대 {MAX_NOTICE_FILES}개)</span>
+      </label>
+      {/* accept 를 쓰면 한컴오피스 없는 기기에서 .hwp 가 막혀서 고른 뒤 검사한다 */}
+      <input id="notice-files" type="file" multiple onChange={onChange} disabled={busy || files.length >= MAX_NOTICE_FILES} className={`${inputClass} py-2.5`} />
+      <input type="hidden" name="attachments" value={JSON.stringify(files)} />
+      {initial.length > 0 && <input type="hidden" name="had_attachments" value="1" />}
+      {files.length > 0 && (
+        <ul className="divide-y divide-line rounded-control ring-1 ring-line">
+          {files.map((f) => (
+            <li key={f.path} className="flex items-center gap-2 px-3 py-2 text-caption">
+              <span className="min-w-0 flex-1 truncate">📎 {f.name}</span>
+              <span className="shrink-0 font-mono text-muted">{formatBytes(f.size)}</span>
+              <button type="button" className="shrink-0 font-semibold text-danger underline" onClick={() => setFiles((prev) => prev.filter((x) => x.path !== f.path))}>
+                빼기
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {status && <p className={`text-caption ${status.tone === "error" ? "text-danger" : "text-muted"}`} role={status.tone === "error" ? "alert" : "status"}>{status.text}</p>}
+      <p className="text-caption text-muted">이미지는 공지 본문 아래에 바로 보이고, PDF는 브라우저에서 열려요. 엑셀·한글·워드는 원래 파일 이름으로 내려받아져요.</p>
+    </div>
+  );
+}

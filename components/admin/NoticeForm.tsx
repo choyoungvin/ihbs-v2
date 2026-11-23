@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/forms/SubmitButton";
 import { useNoResetAction } from "@/components/forms/useNoResetAction";
 import type { Notice } from "@/types/database";
 import { FormError } from "./FormStatus";
+import { NoticeAttachmentsUpload } from "./NoticeAttachmentsUpload";
 
 export function NoticeForm({ notice }: { notice?: Notice | null }) {
   const [state, onSubmit, pending] = useNoResetAction(saveNotice, undefined);
@@ -25,6 +26,9 @@ export function NoticeForm({ notice }: { notice?: Notice | null }) {
       </div>
       <div className="sm:col-span-2">
         <TextAreaField label="내용" name="content" defaultValue={n?.content} required maxLength={5000} rows={6} error={fe.content} />
+      </div>
+      <div className="sm:col-span-2">
+        <NoticeAttachmentsUpload initial={n?.attachments ?? []} />
       </div>
       <div className="sm:col-span-2">
         <CheckboxField name="is_public" defaultChecked={n?.is_public ?? true} label="학생 화면에 공개" />

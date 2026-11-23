@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateScriptFile } from "./fileTypes";
+import { validateScriptFile, withDownloadName } from "./fileTypes";
 
 const ok = (name: string, type: string, size = 1000) => validateScriptFile({ name, type, size });
 
@@ -14,5 +14,14 @@ describe("validateScriptFile", () => {
     expect(ok("a.exe", "application/octet-stream")).not.toBeNull();
     expect(ok("a.hwp", "", 0)).not.toBeNull();
     expect(ok("a.hwp", "", 10 * 1024 * 1024 + 1)).not.toBeNull();
+  });
+});
+
+describe("withDownloadName", () => {
+  it("이름을 한 번만 인코딩하고 한글 자모를 합친다", () => {
+    const nfd = "함께.hwp".normalize("NFD");
+    const out = new URL(withDownloadName("https://x.supabase.co/storage/v1/object/sign/scripts/a.hwp?token=t", nfd));
+    expect(out.searchParams.get("download")).toBe("함께.hwp");
+    expect(out.searchParams.get("token")).toBe("t");
   });
 });

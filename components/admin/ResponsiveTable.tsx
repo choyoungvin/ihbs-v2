@@ -57,7 +57,7 @@ export function ResponsiveTable<T extends { id: string }>({
             {rows.map((r) => (
               <tr
                 key={r.id}
-                className="border-b border-line last:border-0 align-top"
+                className="border-b border-line last:border-0 align-middle"
               >
                 {columns.map((c) => (
                   <td

@@ -1,6 +1,7 @@
 import "server-only";
 import mammoth from "mammoth";
 import { hwpText, hwpxText, pdfText } from "./extractText";
+import { withDownloadName } from "./fileTypes";
 import { isScriptVisible } from "@/lib/broadcast/resolveStatus";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { sanitizeScriptHtml } from "./sanitize";
@@ -95,9 +96,9 @@ export async function createVisibleScriptFileUrl(id: string, download: boolean, 
   const admin = createAdminSupabase()!;
   const { data, error } = await admin.storage
     .from(BUCKET)
-    .createSignedUrl(row.script.file_path, SIGNED_URL_SECONDS, download ? { download: row.script.file_name ?? true } : undefined);
+    .createSignedUrl(row.script.file_path, SIGNED_URL_SECONDS);
   if (error || !data) return null;
-  return data.signedUrl;
+  return download ? withDownloadName(data.signedUrl, row.script.file_name) : data.signedUrl;
 }
 
 /** 웹 표시용 변환 상한 (너무 큰 파일로 서버가 느려지는 것 방지) */

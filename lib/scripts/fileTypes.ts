@@ -40,3 +40,14 @@ export function validateScriptFile(file: { name: string; type: string; size: num
   if (file.size > MAX_SCRIPT_FILE_BYTES) return "파일 용량은 10MB 이하만 올릴 수 있어요.";
   return null;
 }
+
+/**
+ * signed URL 에 내려받기 파일 이름을 붙인다.
+ * supabase-js 의 download 옵션은 이름을 두 번 인코딩해서 한글이 %E1%84… 로 저장되므로 직접 한 번만 넣는다.
+ * NFC: 맥에서 올린 한글 파일 이름(자모 분리)을 보통 한글로 합친다.
+ */
+export function withDownloadName(signedUrl: string, fileName: string | null): string {
+  const url = new URL(signedUrl);
+  url.searchParams.set("download", fileName?.normalize("NFC") ?? "");
+  return url.toString();
+}

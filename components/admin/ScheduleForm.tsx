@@ -1,7 +1,7 @@
 "use client";
 
 import { saveBroadcast } from "@/app/admin/(dashboard)/schedules/actions";
-import { TextField } from "@/components/forms/Field";
+import { CheckboxField, TextField } from "@/components/forms/Field";
 import { SubmitButton } from "@/components/forms/SubmitButton";
 import { useNoResetAction } from "@/components/forms/useNoResetAction";
 import { weekdayLabel } from "@/lib/time/kst";
@@ -37,9 +37,10 @@ export function ScheduleForm({ broadcast }: { broadcast?: Broadcast | null }) {
       <input type="hidden" name="end_time" value={b?.end_time.slice(0, 5) ?? "13:00"} />
       <TextField label="코너명" name="corner_name" defaultValue={b?.corner_name ?? b?.title ?? ""} required maxLength={50} placeholder="예: 인하잡화점의 기적" error={fe.corner_name} />
       <TextField label="진행자" name="host" defaultValue={b?.host ?? ""} optional maxLength={50} error={fe.host} />
-      {/* 휴방 설정은 화면에서 뺐음: 기존 값은 그대로 유지 (방송을 안 하면 삭제하면 됨) */}
-      {b?.is_cancelled && <input type="hidden" name="is_cancelled" value="on" />}
-      {weekly && <input type="hidden" name="cancelled_dates" value={(b?.cancelled_dates ?? []).join(", ")} />}
+      <div className="space-y-2 rounded-control bg-background p-4 sm:col-span-2">
+        <CheckboxField name="is_cancelled" defaultChecked={b?.is_cancelled} label={weekly ? "모든 회차 휴방 (방송 일시 중단)" : "이 날 방송을 휴방으로 설정"} />
+        {weekly && <input type="hidden" name="cancelled_dates" value={(b?.cancelled_dates ?? []).join(", ")} />}
+      </div>
       <div className="sm:col-span-2">
         <SubmitButton pending={pending} pendingText="저장 중…">{b ? "수정 저장" : "방송 추가"}</SubmitButton>
       </div>

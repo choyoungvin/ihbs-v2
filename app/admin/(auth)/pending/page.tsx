@@ -11,7 +11,7 @@ export default async function PendingPage({ searchParams }: PageProps<"/admin/pe
   return (
     <Card className="space-y-4 text-center">
       <Eyebrow>Pending</Eyebrow>
-      <h1 className="!mt-1 text-title font-bold">{isNew ? "가입 신청이 완료되었어요" : "승인 대기 중이에요"}</h1>
+      <h1 className="mt-1 text-title font-bold">{isNew ? "가입 신청이 완료되었어요" : "승인 대기 중이에요"}</h1>
       <p className="text-body text-muted">
         최고관리자 승인 후 이용할 수 있습니다.
         <br />

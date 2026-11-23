@@ -9,7 +9,7 @@ export function BroadcastCard({ broadcast: b, status }: { broadcast: Broadcast; 
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate text-body font-bold">{b.corner_name || b.title}</h3>
-          {b.host && <p className="text-caption text-muted">진행 {b.host}</p>}
+          {b.host && <p className="text-caption text-muted">아나운서 {b.host}</p>}
         </div>
         {status && <StatusBadge status={status} />}
       </div>

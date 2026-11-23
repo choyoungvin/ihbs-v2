@@ -27,7 +27,7 @@ export function OnAirBanner({ nowMs, onAir, next, hadToday, todayDate }: Props) 
           </p>
         </div>
         <h2 className="mt-3 text-title font-bold">{b.corner_name || b.title}</h2>
-        {b.host && <p className="text-caption text-white/75">진행 {b.host}</p>}
+        {b.host && <p className="text-caption text-white/75">아나운서 {b.host}</p>}
         <p className="mt-4 text-3xl font-bold tabular-nums">
           {formatDuration(onAir.endMs - nowMs)} <span className="text-body font-medium text-white/75">남음</span>
         </p>
@@ -58,7 +58,7 @@ export function OnAirBanner({ nowMs, onAir, next, hadToday, todayDate }: Props) 
             <span className="font-mono">
               {formatKstClock(next.startMs)} — {formatKstClock(next.endMs)}
             </span>
-            {next.broadcast.host && ` · 진행 ${next.broadcast.host}`}
+            {next.broadcast.host && ` · 아나운서 ${next.broadcast.host}`}
           </p>
         </>
       ) : (

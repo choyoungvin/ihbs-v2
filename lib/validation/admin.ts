@@ -43,7 +43,7 @@ export const broadcastSchema = z
     broadcast_date: z.string().optional(),
     broadcast_time: time,
     end_time: time,
-    host: opt(50, "진행자"),
+    host: opt(50, "아나운서"),
     corner_name: opt(50, "코너명"),
     description: opt(1000, "설명"),
     is_cancelled: z.boolean(),

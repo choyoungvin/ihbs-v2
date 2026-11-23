@@ -75,7 +75,7 @@ export default async function SchedulesPage({
                     ? `매주 ${weekdayLabel(b.day_of_week ?? 0)}요일`
                     : formatKstDate(b.broadcast_date!),
               },
-              { header: "진행", cell: (b) => b.host || "-" },
+              { header: "아나운서", cell: (b) => b.host || "-" },
               {
                 header: "휴방",
                 cell: (b) =>

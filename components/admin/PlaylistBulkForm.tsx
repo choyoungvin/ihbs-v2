@@ -22,7 +22,8 @@ export function PlaylistBulkForm({ today, edit }: { today: string; edit?: { date
       </div>
       <TextField label="방송 날짜" name="broadcast_date" type="date" defaultValue={edit?.date ?? today} required error={fe.broadcast_date} />
       <TextField label="방송 제목" name="broadcast_title" defaultValue={items.find((i) => i.broadcast_title)?.broadcast_title ?? ""} optional maxLength={100} error={fe.broadcast_title} />
-      <TextField label="담당자" name="host" defaultValue={items.find((i) => i.host)?.host ?? ""} optional maxLength={50} error={fe.host} />
+      {/* 담당자 칸은 화면에서 뺐음: 예전 값은 그대로 유지 */}
+      <input type="hidden" name="host" value={items.find((i) => i.host)?.host ?? ""} />
       <div className="sm:col-span-2">
         <TextAreaField
           label="곡 목록"

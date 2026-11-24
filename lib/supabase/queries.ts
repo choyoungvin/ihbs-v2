@@ -80,3 +80,26 @@ export async function getPublicNotice(id: string): Promise<Notice | null> {
   if (error) throw new DataLoadError("notices");
   return data;
 }
+
+const PLAYLIST_DATES_PER_PAGE = 7;
+
+/** 학생 플레이리스트 한 페이지: 오늘(KST)까지의 날짜를 최신순 7개씩 묶어 그 날짜의 곡만 읽는다 */
+export async function getPlaylistPage(page: number, today: string): Promise<{ items: PlaylistItem[]; totalPages: number }> {
+  const pages = (n: number) => Math.max(1, Math.ceil(n / PLAYLIST_DATES_PER_PAGE));
+  if (!isSupabaseConfigured()) return { items: fallbackPlaylists, totalPages: 1 };
+  const db = publicClient();
+  const all: string[] = [];
+  // 날짜 칸만 1000행씩 끝까지 (PostgREST 한 번 최대 1000행)
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from("playlists").select("broadcast_date").lte("broadcast_date", today).order("broadcast_date", { ascending: false }).range(from, from + 999);
+    if (error) throw new DataLoadError("playlists");
+    for (const r of data ?? []) all.push(r.broadcast_date as string);
+    if ((data ?? []).length < 1000) break;
+  }
+  const dates = [...new Set(all)];
+  const pageDates = dates.slice((page - 1) * PLAYLIST_DATES_PER_PAGE, page * PLAYLIST_DATES_PER_PAGE);
+  if (!pageDates.length) return { items: [], totalPages: pages(dates.length) };
+  const { data, error } = await db.from("playlists").select("*").in("broadcast_date", pageDates).order("broadcast_date", { ascending: false }).order("display_order");
+  if (error) throw new DataLoadError("playlists");
+  return { items: (data ?? []) as PlaylistItem[], totalPages: pages(dates.length) };
+}

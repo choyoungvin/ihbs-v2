@@ -4,15 +4,19 @@ import { Card } from "@/components/common/Card";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/States";
 import { groupPlaylists } from "@/lib/playlist/group";
-import { getPlaylists } from "@/lib/supabase/queries";
+import { Pagination } from "@/components/admin/Pagination";
+import { parsePage } from "@/lib/admin/pagination";
+import { getPlaylistPage } from "@/lib/supabase/queries";
 import { formatKstDate, getKstDateString } from "@/lib/time/kst";
 
 export const metadata: Metadata = { title: "플레이리스트" };
 export const dynamic = "force-dynamic";
 
-export default async function PlaylistPage() {
+export default async function PlaylistPage({ searchParams }: PageProps<"/playlist">) {
   const today = getKstDateString();
-  const { groups } = groupPlaylists(await getPlaylists(), today);
+  const page = parsePage((await searchParams).page);
+  const { items, totalPages } = await getPlaylistPage(page, today);
+  const { groups } = groupPlaylists(items, today);
 
   return (
     <div>
@@ -42,6 +46,7 @@ export default async function PlaylistPage() {
           })}
         </div>
       )}
+      <Pagination base="/playlist" page={page} totalPages={totalPages} />
     </div>
   );
 }

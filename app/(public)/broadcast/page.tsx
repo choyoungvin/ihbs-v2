@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import { BroadcastCard } from "@/components/cards/BroadcastCard";
 import { PageHeader, SectionTitle } from "@/components/common/PageHeader";
-import { EmptyState } from "@/components/common/States";
 import { AutoRefresh } from "@/components/layout/AutoRefresh";
-import { getNextChangeAt, getTodayBroadcasts, occurrenceOn, statusAt } from "@/lib/broadcast/resolveStatus";
+import { getNextChangeAt, occurrenceOn, statusAt } from "@/lib/broadcast/resolveStatus";
 import { getBroadcasts } from "@/lib/supabase/queries";
 import { dayOfWeekOf, formatKstDate, getKstNow, weekdayDatesOf } from "@/lib/time/kst";
 
@@ -14,7 +13,6 @@ export default async function BroadcastPage() {
   const now = new Date();
   const kst = getKstNow(now);
   const broadcasts = await getBroadcasts();
-  const today = getTodayBroadcasts(broadcasts, now);
   const nextChange = getNextChangeAt(broadcasts, now);
 
   // 이번 주 월~금 (주말엔 다음 주) 날짜별 실제 편성: 매주 반복 + 날짜 지정 방송 모두
@@ -37,17 +35,7 @@ export default async function BroadcastPage() {
       <AutoRefresh nextChangeDelayMs={nextChange ? nextChange - kst.epochMs : null} />
       <PageHeader eyebrow="Schedule" title="방송 편성표" description={formatKstDate(kst.date)} />
 
-      <SectionTitle eyebrow="Today">오늘의 방송</SectionTitle>
-      {today.length ? (
-        <div className="space-y-3">
-          {today.map((o) => (
-            <BroadcastCard key={`${o.broadcast.id}-${o.date}`} broadcast={o.broadcast} status={o.status} />
-          ))}
-        </div>
-      ) : (
-        <EmptyState title="오늘은 방송이 없어요" />
-      )}
-
+      {/* 오늘 방송은 아래 주간 편성표의 '오늘' 칸에서 강조해서 보여 준다 (따로 두면 같은 카드가 두 번 나옴) */}
       <SectionTitle eyebrow="Weekly">{week[0].date > kst.date ? "다음 주 편성표" : "이번 주 편성표"}</SectionTitle>
       <div className="space-y-5">
         {week.map(({ date, list }) => {

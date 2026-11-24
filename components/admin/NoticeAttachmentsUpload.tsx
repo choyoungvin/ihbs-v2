@@ -68,7 +68,6 @@ export function NoticeAttachmentsUpload({ initial }: { initial: NoticeAttachment
         </label>
       )}
       <input type="hidden" name="attachments" value={JSON.stringify(files)} />
-      {initial.length > 0 && <input type="hidden" name="had_attachments" value="1" />}
       {files.length > 0 && (
         // 들어가 있는 파일은 남색 카드로 확실히 구분 (대본 파일 카드와 같은 모양)
         <div className="rounded-control bg-brand-soft p-1.5 ring-1 ring-brand/40">

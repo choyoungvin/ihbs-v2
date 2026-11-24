@@ -1,4 +1,5 @@
 import { safeInstagramUrl } from "@/lib/security/safeExternalUrl";
+import { stationFullName } from "@/lib/theme";
 import { getKstNow } from "@/lib/time/kst";
 import type { PublicSettings } from "@/types/database";
 
@@ -12,21 +13,21 @@ export function SiteFooter({ settings }: { settings: PublicSettings }) {
   const year = getKstNow().date.slice(0, 4);
   return (
     <footer className="mt-14 space-y-1 border-t border-muted/30 pt-6 text-caption text-muted">
-      <p className="font-semibold">인하공업전문대학 {settings.station_name || "교육방송국 IHBS"}</p>
+      <p className="font-semibold">{stationFullName(settings.station_name)}</p>
       {settings.lunch_broadcast_time && <p>점심방송 {settings.lunch_broadcast_time}</p>}
       {(email || handle) && (
         <p>
           {email && (
             <>
               문의{" "}
-              <a href={`mailto:${email}`} className="underline-offset-2 hover:underline">
+              <a href={`mailto:${email}`} className="inline-block py-1.5 underline-offset-2 hover:underline">
                 {email}
               </a>
             </>
           )}
           {email && handle && " · "}
           {handle && (
-            <a href={instagram!} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+            <a href={instagram!} target="_blank" rel="noopener noreferrer" className="inline-block py-1.5 underline-offset-2 hover:underline">
               인스타그램 @{handle}
             </a>
           )}
@@ -34,7 +35,7 @@ export function SiteFooter({ settings }: { settings: PublicSettings }) {
       )}
       <p>
         {/* 새 창(설치한 앱에서는 브라우저)으로 열어 읽기 편하게 */}
-        <a href="/privacy" target="_blank" rel="noopener" className="font-bold text-text underline-offset-2 hover:underline">
+        <a href="/privacy" target="_blank" rel="noopener" className="inline-block py-1.5 font-bold text-text underline-offset-2 hover:underline">
           개인정보 처리방침
         </a>
       </p>

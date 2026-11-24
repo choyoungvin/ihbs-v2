@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { stationFullName } from "@/lib/theme";
 import type { ReactNode } from "react";
 import { isTurnstileEnabled } from "@/lib/security/turnstile";
 import { getPublicSettings } from "@/lib/supabase/queries";
@@ -23,7 +24,7 @@ const td = "border border-line px-3 py-2 align-top";
 
 export default async function PrivacyPage() {
   const settings = await getPublicSettings();
-  const station = `인하공업전문대학 ${settings.station_name || "교육방송국 IHBS"}`;
+  const station = stationFullName(settings.station_name);
   const email = settings.contact_email || null;
   const contact = email ? `대표 이메일(${email})` : "IHBS 인스타그램 DM";
   const turnstile = isTurnstileEnabled();

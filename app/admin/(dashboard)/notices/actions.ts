@@ -2,15 +2,25 @@
 
 import { adminContext, ctxFlash, dbErrorMessage, flash, type ActionState } from "@/lib/admin/crud";
 import { NOTICE_FILE_BUCKET, parseAttachments, type NoticeAttachment } from "@/lib/notices/attachments";
+import { KST_OFFSET_MS, getKstDateString } from "@/lib/time/kst";
 import { formToObject, noticeSchema, uuid, zodFieldErrors } from "@/lib/validation/admin";
 
 const PATH = "/admin/notices";
 
 type Ctx = Extract<Awaited<ReturnType<typeof adminContext>>, { ok: true }>;
 
-async function oldAttachments(ctx: Ctx, id: string): Promise<NoticeAttachment[]> {
-  const { data } = await ctx.supabase.from("notices").select("attachments").eq("id", id).maybeSingle<{ attachments: NoticeAttachment[] | null }>();
-  return data?.attachments ?? [];
+async function oldNotice(ctx: Ctx, id: string) {
+  const { data } = await ctx.supabase
+    .from("notices")
+    .select("attachments, created_at")
+    .eq("id", id)
+    .maybeSingle<{ attachments: NoticeAttachment[] | null; created_at: string }>();
+  return { attachments: data?.attachments ?? [], createdDate: data ? getKstDateString(new Date(data.created_at)) : null };
+}
+
+/** 고른 날짜 + 지금 시각(KST): 같은 날 여러 개를 옮겨 넣어도 넣은 순서가 유지된다 */
+function createdAtOn(date: string): string {
+  return `${date}T${new Date(Date.now() + KST_OFFSET_MS).toISOString().slice(11, 19)}+09:00`;
 }
 
 /** 더 이상 쓰지 않는 첨부 파일을 저장소에서 지운다 (실패해도 공지 저장·삭제는 이미 끝났으므로 기록만) */
@@ -31,8 +41,12 @@ export async function saveNotice(_prev: ActionState, f: FormData): Promise<Actio
   // 공지는 학생에게 바로 보이므로 정국원부터
   const ctx = await adminContext("regular");
   if (!ctx.ok) return { error: ctx.error };
-  const before = id ? await oldAttachments(ctx, id.data) : [];
-  const row = { ...parsed.data, attachments };
+  const old = id ? await oldNotice(ctx, id.data) : null;
+  const before = old?.attachments ?? [];
+  const { created_date, ...fields } = parsed.data;
+  // 날짜를 바꿨을 때만 작성일을 고친다 (그대로면 원래 시각 유지, 새 공지는 오늘이면 DB 기본값)
+  const keep = created_date === (old ? old.createdDate : getKstDateString());
+  const row = { ...fields, attachments, ...(keep ? {} : { created_at: createdAtOn(created_date) }) };
   const { error } = id ? await ctx.supabase.from("notices").update(row).eq("id", id.data) : await ctx.supabase.from("notices").insert(row);
   if (error) {
     console.error("[admin] save notices failed", error.code);
@@ -50,7 +64,7 @@ export async function deleteNotice(f: FormData) {
   const ctx = await adminContext("regular");
   if (!ctx.ok) flash(PATH, ctxFlash(ctx.error));
   if (!id.success) flash(PATH, "error");
-  const files = await oldAttachments(ctx, id.data);
+  const files = (await oldNotice(ctx, id.data)).attachments;
   const { error } = await ctx.supabase.from("notices").delete().eq("id", id.data);
   if (error) console.error("[admin] delete notices failed", error.code);
   else await removeFiles(ctx, files.map((a) => a.path));

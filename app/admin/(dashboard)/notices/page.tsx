@@ -74,9 +74,9 @@ export default async function AdminNoticesPage({
               },
               { header: "첨부", cell: (n) => (n.attachments?.length ? `📎 ${n.attachments.length}` : "-") },
               {
-                header: "수정일",
+                header: "작성일",
                 cell: (n) =>
-                  new Date(n.updated_at).toLocaleDateString("ko-KR", {
+                  new Date(n.created_at).toLocaleDateString("ko-KR", {
                     timeZone: "Asia/Seoul",
                   }),
               },

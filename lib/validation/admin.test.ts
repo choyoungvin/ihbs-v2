@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { broadcastSchema, isValidDate, playlistSchema, scriptSchema, settingsSchema } from "./admin";
+import { getKstDateString } from "@/lib/time/kst";
+import { broadcastSchema, isValidDate, noticeSchema, playlistSchema, scriptSchema, settingsSchema } from "./admin";
 
 const weekly = { title: "점심방송", schedule_type: "weekly", day_of_week: "1", broadcast_time: "12:40", end_time: "13:00", is_cancelled: false };
 
@@ -44,5 +45,16 @@ describe("기타 스키마", () => {
     const base = { station_name: "IHBS", contact_email_public: false };
     expect(settingsSchema.safeParse({ ...base, instagram_url: "https://evil.com" }).success).toBe(false);
     expect(settingsSchema.safeParse({ ...base, instagram_url: "https://www.instagram.com/ihbs" }).success).toBe(true);
+  });
+});
+
+describe("noticeSchema 작성일", () => {
+  const base = { title: "공지", content: "내용", is_public: true };
+  it("지난 날짜와 오늘은 되고, 미래 날짜·잘못된 날짜는 막는다", () => {
+    expect(noticeSchema.safeParse({ ...base, created_date: "2026-03-02" }).success).toBe(true);
+    expect(noticeSchema.safeParse({ ...base, created_date: getKstDateString() }).success).toBe(true);
+    expect(noticeSchema.safeParse({ ...base, created_date: "2999-01-01" }).success).toBe(false);
+    expect(noticeSchema.safeParse({ ...base, created_date: "2026-02-30" }).success).toBe(false);
+    expect(noticeSchema.safeParse(base).success).toBe(false);
   });
 });

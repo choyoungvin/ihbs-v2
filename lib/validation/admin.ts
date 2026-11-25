@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { safeExternalUrl, safeInstagramUrl } from "@/lib/security/safeExternalUrl";
+import { getKstDateString } from "@/lib/time/kst";
 
 /** FormData → 일반 객체. checkbox 이름은 boolean 으로 변환 */
 export function formToObject(f: FormData, booleans: string[] = []): Record<string, unknown> {
@@ -127,6 +128,8 @@ export const noticeSchema = z.object({
   category: opt(30, "분류"),
   author: opt(50, "작성자"),
   is_public: z.boolean(),
+  // 지난 공지를 옮겨 적을 때 원래 날짜로 (미래 날짜는 목록 순서를 흐트러뜨려 막음)
+  created_date: date.refine((d) => d <= getKstDateString(), "오늘 이후 날짜는 고를 수 없어요."),
 });
 
 export const settingsSchema = z

@@ -18,7 +18,7 @@ export async function saveScript(_prev: ActionState, f: FormData): Promise<Actio
 
   const ctx = await adminContext();
   if (!ctx.ok) return { error: ctx.error };
-  const row: Partial<typeof parsed.data> = { ...parsed.data };
+  const row: Partial<typeof parsed.data> & { title?: string; corner_name?: string | null } = { ...parsed.data };
   // 수습국원은 공개 승인을 바꿀 수 없다: 새 대본은 비공개, 수정할 때는 기존 값 유지 (DB 트리거가 다시 막음)
   if (!isRegularStaff(ctx.profile)) {
     if (id) delete row.is_public;
@@ -30,6 +30,11 @@ export async function saveScript(_prev: ActionState, f: FormData): Promise<Actio
     if (!b) return { error: "입력 내용을 확인해 주세요.", fieldErrors: { broadcast_id: "연결할 방송을 찾을 수 없어요." } };
     if (!occursOn(b, row.broadcast_date!))
       return { error: "입력 내용을 확인해 주세요.", fieldErrors: { broadcast_date: "선택한 방송은 이 날짜에 편성되어 있지 않아요." } };
+    row.title = b.corner_name || b.title;
+    row.corner_name = b.corner_name;
+  } else if (!id) {
+    // 방송에 연결하지 않은 새 대본은 파일 이름을 제목으로 (수정할 때는 기존 제목 유지)
+    row.title = row.file_name?.replace(/\.[^.]+$/, "").trim().slice(0, 100) || "대본";
   }
 
   let oldPath: string | null = null;

@@ -83,10 +83,9 @@ export function splitDates(s: string): string[] {
 
 export const scriptSchema = z
   .object({
-    title: req(100, "대본 제목"),
+    // 대본 제목·코너명은 입력받지 않고 연결한 방송에서 채운다 (saveScript)
     broadcast_id: z.string().optional().transform((v) => v || null),
     broadcast_date: z.string().optional().transform((v) => v || null),
-    corner_name: opt(50, "코너명"),
     writer: opt(50, "작성자"),
     script_content: z.string().max(50000, "텍스트 대본은 50,000자 이하로 입력해 주세요.").optional().transform((v) => (v?.trim() ? v : null)),
     file_path: z.string().optional().transform((v) => v || null),

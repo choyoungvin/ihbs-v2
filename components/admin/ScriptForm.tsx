@@ -20,17 +20,17 @@ export function ScriptForm({ script, broadcasts, canPublish = true }: { script?:
         <Banner tone="info">방송 종료 후 자동 공개됩니다. 개인정보와 가사를 확인한 뒤 공개 승인을 체크하세요.</Banner>
         <FormError state={state} />
       </div>
-      <TextField label="대본 제목" name="title" defaultValue={s?.title} required maxLength={100} error={fe.title} />
-      <SelectField label="연결할 방송" name="broadcast_id" defaultValue={s?.broadcast_id ?? ""} error={fe.broadcast_id} hint="방송에 연결하지 않은 대본은 학생에게 공개되지 않아요.">
-        <option value="">연결 안 함 (비공개)</option>
-        {broadcasts.map((b) => (
-          <option key={b.id} value={b.id}>
-            {b.label}
-          </option>
-        ))}
-      </SelectField>
+      <div className="sm:col-span-2">
+        <SelectField label="연결할 방송" name="broadcast_id" defaultValue={s?.broadcast_id ?? ""} error={fe.broadcast_id} hint="방송에 연결하지 않은 대본은 학생에게 공개되지 않아요.">
+          <option value="">연결 안 함 (비공개)</option>
+          {broadcasts.map((b) => (
+            <option key={b.id} value={b.id}>
+              {b.label}
+            </option>
+          ))}
+        </SelectField>
+      </div>
       <TextField label="방송 날짜" name="broadcast_date" type="date" defaultValue={s?.broadcast_date ?? ""} error={fe.broadcast_date} />
-      <TextField label="코너명" name="corner_name" defaultValue={s?.corner_name ?? ""} optional maxLength={50} error={fe.corner_name} />
       <TextField label="작성자" name="writer" defaultValue={s?.writer ?? ""} optional maxLength={50} error={fe.writer} />
       {/* 텍스트 대본·비고 칸은 화면에서 뺐음: 예전 대본에 적힌 값은 그대로 유지 */}
       <input type="hidden" name="script_content" value={s?.script_content ?? ""} />

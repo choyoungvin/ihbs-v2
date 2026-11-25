@@ -128,16 +128,23 @@ body {
   background-color: var(--brand-primary-soft);
 }
 
-/* iOS 상태 표시줄 영역 (safe-area 가 없는 기기·브라우저에서는 높이 0) */
+/* iOS 상태 표시줄 영역 (safe-area 가 없는 기기·브라우저에서는 높이 0).
+ * 홈 화면 앱은 상태 표시줄이 투명(black-translucent, 흰 글자)이라 남색 띠를 깔아 글자가 보이게 한다.
+ * 관리자 메뉴(z-50) 위에도 보이도록 가장 위에 둔다 */
 .status-bar-cover {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 45;
+  z-index: 60;
   height: var(--safe-top);
   background: var(--background);
   pointer-events: none;
+}
+@media (display-mode: standalone) {
+  .status-bar-cover {
+    background: var(--brand-primary);
+  }
 }
 
 /* 본문 하단 여백 = 탭바 높이 + 안전 영역 */

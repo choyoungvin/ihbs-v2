@@ -3,9 +3,9 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTML
 export const inputClass =
   "block w-full min-h-12 rounded-control border border-line bg-surface px-4 text-body text-text placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 disabled:bg-background";
 
-type Common = { label: string; name: string; error?: string; hint?: ReactNode; optional?: boolean };
+export type Common = { label: string; name: string; error?: string; hint?: ReactNode; optional?: boolean };
 
-function Wrapper({ label, name, error, hint, optional, children }: Common & { children: ReactNode }) {
+export function Wrapper({ label, name, error, hint, optional, children }: Common & { children: ReactNode }) {
   return (
     <div className="space-y-1.5">
       <label htmlFor={name} className="block text-caption font-semibold text-text">
@@ -27,7 +27,7 @@ function Wrapper({ label, name, error, hint, optional, children }: Common & { ch
   );
 }
 
-function describedBy(name: string, error?: string, hint?: ReactNode) {
+export function describedBy(name: string, error?: string, hint?: ReactNode) {
   return error ? `${name}-error` : hint ? `${name}-hint` : undefined;
 }
 

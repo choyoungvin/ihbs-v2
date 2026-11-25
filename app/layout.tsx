@@ -29,6 +29,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko">
       <body>
+        {/* iOS 상단 상태 표시줄 뒤를 배경색으로 덮는다: 그 아래로 지나가는 글자가 시스템 블러로 뿌옇게 비치지 않게 */}
+        <div aria-hidden="true" className="status-bar-cover" />
         {children}
         <ServiceWorkerRegister />
       </body>

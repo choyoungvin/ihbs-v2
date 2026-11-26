@@ -55,7 +55,7 @@ export function NoticeForm({ notice }: { notice?: Notice | null }) {
         <NoticeAttachmentsUpload initial={n?.attachments ?? []} />
       </div>
       <div className="sm:col-span-2">
-        <CheckboxField name="is_public" defaultChecked={n?.is_public ?? true} label="학생 화면에 공개" />
+        <CheckboxField name="is_public" defaultChecked={n?.is_public ?? true} label="홈 화면에 게시 (체크하지 않으면 공지 탭에만 보여요)" />
       </div>
       <div className="sm:col-span-2">
         <SubmitButton pending={pending} pendingText="저장 중…">{n ? "수정 저장" : "공지 추가"}</SubmitButton>

@@ -41,6 +41,7 @@ export async function getPlaylists(limit = 300): Promise<PlaylistItem[]> {
   return (data ?? []) as PlaylistItem[];
 }
 
+/** 홈 화면 공지: '홈 화면에 게시'(is_public) 한 것만. 공지 탭(아래 두 함수)은 전부 보인다 */
 export async function getPublicNotices(limit = 20): Promise<Notice[]> {
   if (!isSupabaseConfigured()) return fallbackNotices;
   const { data, error } = await publicClient()
@@ -64,7 +65,6 @@ export async function getPublicNoticePage(page: number): Promise<{ rows: Notice[
   const { data, error, count } = await publicClient()
     .from("notices")
     .select("*", { count: "exact" })
-    .eq("is_public", true)
     .order("created_at", { ascending: false })
     .range(from, from + NOTICE_PAGE_SIZE - 1);
   // PGRST103: 없는 페이지 → 빈 목록
@@ -76,7 +76,7 @@ export async function getPublicNoticePage(page: number): Promise<{ rows: Notice[
 export async function getPublicNotice(id: string): Promise<Notice | null> {
   if (!isSupabaseConfigured()) return fallbackNotices.find((n) => n.id === id) ?? null;
   if (!isUuid(id)) return null;
-  const { data, error } = await publicClient().from("notices").select("*").eq("id", id).eq("is_public", true).maybeSingle<Notice>();
+  const { data, error } = await publicClient().from("notices").select("*").eq("id", id).maybeSingle<Notice>();
   if (error) throw new DataLoadError("notices");
   return data;
 }

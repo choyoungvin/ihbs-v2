@@ -64,12 +64,12 @@ export default async function AdminNoticesPage({
               },
               { header: "분류", cell: (n) => n.category ?? "-" },
               {
-                header: "공개",
+                header: "홈 게시",
                 cell: (n) =>
                   n.is_public ? (
-                    <span className="text-success">공개</span>
+                    <span className="text-success">게시 중</span>
                   ) : (
-                    <span className="text-muted">비공개</span>
+                    <span className="text-muted">공지 탭만</span>
                   ),
               },
               { header: "첨부", cell: (n) => (n.attachments?.length ? `📎 ${n.attachments.length}` : "-") },

@@ -24,10 +24,10 @@ export default async function ScriptDetailPage({ params }: PageProps<"/scripts/[
       </Link>
       <header>
         <p className="text-caption font-semibold text-muted">
-          {script.broadcast_date && formatKstDate(script.broadcast_date)} · {script.broadcast_title}
+          {script.broadcast_date && formatKstDate(script.broadcast_date)}
         </p>
         <h1 className="mt-1 text-title font-bold">{script.title}</h1>
-        <p className="text-caption text-muted">{[script.corner_name, script.writer && `작성 ${script.writer}`].filter(Boolean).join(" · ")}</p>
+        <p className="text-caption text-muted">{script.writer && `작성 ${script.writer}`}</p>
       </header>
 
       {script.script_content && (

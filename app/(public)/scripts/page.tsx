@@ -32,11 +32,11 @@ export default async function ScriptsPage() {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2 text-caption font-semibold text-muted">
                       {isToday && <span className="rounded-full bg-brand px-2 py-0.5 font-bold text-white">오늘</span>}
-                      {s.broadcast_date && formatKstDate(s.broadcast_date)} · {s.broadcast_title}
+                      {s.broadcast_date && formatKstDate(s.broadcast_date)}
                     </span>
                     <span className="mt-0.5 block truncate text-body font-bold">{s.title}</span>
                     <span className="block text-caption text-muted">
-                      {[s.corner_name, s.writer && `작성 ${s.writer}`, s.file_type && FILE_LABEL[s.file_type]].filter(Boolean).join(" · ")}
+                      {[s.writer && `작성 ${s.writer}`, s.file_type && FILE_LABEL[s.file_type]].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   <ChevronRightIcon className="shrink-0 text-muted" />

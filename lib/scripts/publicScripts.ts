@@ -47,24 +47,31 @@ function toSummary(s: Script, b: Broadcast): PublicScriptSummary {
   };
 }
 
-export async function listVisibleScripts(now: Date = new Date(), limit = 100): Promise<PublicScriptSummary[]> {
+const SCRIPT_PAGE_SIZE = 10;
+
+/** 학생 대본 목록 한 페이지 (최신 방송 날짜부터 10개씩) */
+export async function listVisibleScriptsPage(page: number, now: Date = new Date()): Promise<{ rows: PublicScriptSummary[]; totalPages: number }> {
   const admin = createAdminSupabase();
-  if (!admin) return [];
-  // 자정 넘김 방송까지 고려해 오늘 날짜까지만 후보로 가져오고, 최종 판단은 isScriptVisible
+  if (!admin) return { rows: [], totalPages: 1 };
+  // 공개 여부는 방송 종료 시각까지 봐야 해서(isScriptVisible) 후보를 가볍게 다 가져와 걸러낸 뒤 자른다
+  // shortcut: 최근 1000개(약 4년치)까지만 목록에 나옴, 넘으면 range 반복으로 바꾸기
   const { data, error } = await admin
     .from("scripts")
-    .select("*")
+    .select("id, title, broadcast_date, corner_name, writer, file_type, is_public, broadcast_id")
     .eq("is_public", true)
     .not("broadcast_id", "is", null)
     .lte("broadcast_date", getKstDateString(now))
     .order("broadcast_date", { ascending: false })
-    .limit(limit);
+    .limit(1000);
   if (error) throw new Error("data_load_failed:scripts");
   const scripts = (data ?? []) as Script[];
   const broadcasts = await loadBroadcasts([...new Set(scripts.map((s) => s.broadcast_id!))]);
-  return scripts
-    .filter((s) => isScriptVisible(s, broadcasts.get(s.broadcast_id!), now))
-    .map((s) => toSummary(s, broadcasts.get(s.broadcast_id!)!));
+  const visible = scripts.filter((s) => isScriptVisible(s, broadcasts.get(s.broadcast_id!), now));
+  const from = (page - 1) * SCRIPT_PAGE_SIZE;
+  return {
+    rows: visible.slice(from, from + SCRIPT_PAGE_SIZE).map((s) => toSummary(s, broadcasts.get(s.broadcast_id!)!)),
+    totalPages: Math.max(1, Math.ceil(visible.length / SCRIPT_PAGE_SIZE)),
+  };
 }
 
 /** 공개 조건을 통과한 대본만 반환 (내부용: file_path 포함) */

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Pagination } from "@/components/admin/Pagination";
 import { ChevronRightIcon } from "@/components/common/Icons";
 import { PageHeader } from "@/components/common/PageHeader";
 import { EmptyState } from "@/components/common/States";
-import { listVisibleScripts } from "@/lib/scripts/publicScripts";
+import { parsePage } from "@/lib/admin/pagination";
+import { listVisibleScriptsPage } from "@/lib/scripts/publicScripts";
 import { formatKstDate, getKstDateString } from "@/lib/time/kst";
 
 export const metadata: Metadata = { title: "방송 대본" };
@@ -11,9 +13,10 @@ export const dynamic = "force-dynamic";
 
 const FILE_LABEL = { pdf: "PDF", docx: "워드", hwp: "한글", hwpx: "한글", txt: "텍스트" } as const;
 
-export default async function ScriptsPage() {
+export default async function ScriptsPage({ searchParams }: PageProps<"/scripts">) {
+  const page = parsePage((await searchParams).page);
   const today = getKstDateString();
-  const scripts = await listVisibleScripts();
+  const { rows: scripts, totalPages } = await listVisibleScriptsPage(page);
   return (
     <div>
       <PageHeader eyebrow="Scripts" title="방송 대본" description="방송이 끝난 뒤 공개된 대본을 볼 수 있어요." />
@@ -46,6 +49,7 @@ export default async function ScriptsPage() {
           })}
         </ul>
       )}
+      <Pagination base="/scripts" page={page} totalPages={totalPages} />
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { COOLDOWN_COOKIE, COOLDOWN_MS, isCoolingDown, markSubmitted } from "@/lib/security/cooldown";
 import { verifyTurnstile } from "@/lib/security/turnstile";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { createPublicSupabase } from "@/lib/supabase/public";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 import { submissionSchema, toRow } from "@/lib/validation/submission";
 
 const MAX_BODY = 16 * 1024;
@@ -11,7 +11,10 @@ function fail(status: number, error: string, fieldErrors?: Record<string, string
   return NextResponse.json({ ok: false, error, fieldErrors }, { status });
 }
 
-/** 사연·신청곡 접수: 서버에서 검증한 뒤 anon 권한(RLS WITH CHECK)으로 저장 */
+/**
+ * 사연·신청곡 접수: 서버에서 검증·스팸 방지를 거친 뒤 service_role 로 저장.
+ * DB 는 anon 의 직접 INSERT 를 막는다(0011): 이 경로를 건너뛰고 REST 로 바로 넣는 스팸 차단.
+ */
 export async function POST(request: NextRequest) {
   if (!request.headers.get("content-type")?.includes("application/json")) return fail(415, "잘못된 요청입니다.");
   const raw = await request.text();
@@ -45,9 +48,9 @@ export async function POST(request: NextRequest) {
 
   if (!isSupabaseConfigured()) return fail(503, "지금은 접수할 수 없어요. 서버 연결 준비 중입니다.");
 
+  const db = createAdminSupabase();
+  if (!db) return fail(503, "지금은 접수할 수 없어요. 서버 연결 준비 중입니다.");
   const target = toRow(parsed.data);
-  const db = createPublicSupabase();
-  // insert 후 select 하지 않는다 (anon 은 조회 권한 없음)
   const { error } =
     target.table === "song_requests"
       ? await db.from("song_requests").insert(target.row)

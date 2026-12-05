@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { isActiveStaff } from "@/lib/auth/permissions";
 import { studentIdToInternalEmail } from "@/lib/auth/internalEmail";
 import { getClientIp } from "@/lib/security/clientIp";
+import { clearLoginFailures, isLoginLocked, LOCK_MINUTES, recordLoginFailure } from "@/lib/security/loginLimit";
 import { isHoneypotFilled, verifyTurnstile } from "@/lib/security/turnstile";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { loginSchema, signupSchema } from "@/lib/validation/auth";
@@ -21,11 +22,20 @@ export async function loginAction(_prev: AuthFormState, form: FormData): Promise
   const supabase = await createServerSupabase();
   if (!supabase) return { error: NOT_CONNECTED };
 
+  // 비밀번호 대입 방지: 학번·IP 별 연속 실패가 많으면 잠시 막는다 (학번이 있는지는 알려 주지 않음)
+  const { studentId } = parsed.data;
+  const ip = await getClientIp();
+  if (await isLoginLocked(studentId, ip)) return { error: `로그인 시도가 너무 많아요. ${LOCK_MINUTES}분 뒤에 다시 시도해 주세요.` };
+
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: studentIdToInternalEmail(parsed.data.studentId),
+    email: studentIdToInternalEmail(studentId),
     password: parsed.data.password,
   });
-  if (error || !data.user) return { error: LOGIN_FAILED };
+  if (error || !data.user) {
+    await recordLoginFailure(studentId, ip);
+    return { error: LOGIN_FAILED };
+  }
+  await clearLoginFailures(studentId);
 
   const { data: profile } = await supabase
     .from("profiles")

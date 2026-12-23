@@ -36,7 +36,7 @@ export function ScriptForm({ script, broadcasts, canPublish = true }: { script?:
       <input type="hidden" name="script_content" value={s?.script_content ?? ""} />
       <input type="hidden" name="notes" value={s?.notes ?? ""} />
       <div className="sm:col-span-2">
-        <ScriptFileUpload initialPath={s?.file_path} initialName={s?.file_name} error={fe.file_path} />
+        <ScriptFileUpload canRemove={canPublish || !s?.file_path} initialPath={s?.file_path} initialName={s?.file_name} error={fe.file_path} />
       </div>
       <div className="sm:col-span-2">
         {canPublish ? (

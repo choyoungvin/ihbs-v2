@@ -17,6 +17,7 @@ export function PlaylistBulkForm({ today, edit }: { today: string; edit?: { date
   return (
     <form onSubmit={onSubmit} className="grid gap-4 sm:grid-cols-2" noValidate>
       {edit && <input type="hidden" name="original_date" value={edit.date} />}
+      {items.map((item) => <input key={item.id} type="hidden" name="original_id" value={item.id} />)}
       <div className="sm:col-span-2">
         <FormError state={state} />
       </div>

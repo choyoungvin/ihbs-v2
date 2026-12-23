@@ -11,7 +11,7 @@ import { FileTextIcon } from "@/components/common/Icons";
  * 저장 이름은 무작위 uuid.확장자, 원본 파일명은 file_name 으로만 DB에 저장된다.
  * 크기·MIME·파일명 규칙은 Storage 버킷 설정과 정책이 서버에서 다시 강제한다.
  */
-export function ScriptFileUpload({ initialPath, initialName, error }: { initialPath?: string | null; initialName?: string | null; error?: string }) {
+export function ScriptFileUpload({ initialPath, initialName, error, canRemove }: { canRemove: boolean; initialPath?: string | null; initialName?: string | null; error?: string }) {
   const [path, setPath] = useState(initialPath ?? "");
   const [name, setName] = useState(initialName ?? "");
   const [status, setStatus] = useState<{ tone: "error" | "info"; text: string } | null>(null);
@@ -75,9 +75,9 @@ export function ScriptFileUpload({ initialPath, initialName, error }: { initialP
             <label htmlFor="script-file" className="flex min-h-9 cursor-pointer items-center justify-center rounded-control bg-surface text-caption font-semibold text-brand ring-1 ring-line">
               다른 파일로 바꾸기
             </label>
-            <button type="button" className="min-h-9 rounded-control bg-surface text-caption font-semibold text-danger ring-1 ring-line" onClick={() => { setPath(""); setName(""); setStatus(null); }}>
+            {canRemove && <button type="button" className="min-h-9 rounded-control bg-surface text-caption font-semibold text-danger ring-1 ring-line" onClick={() => { setPath(""); setName(""); setStatus(null); }}>
               파일 빼기
-            </button>
+            </button>}
           </div>
         </div>
       )}

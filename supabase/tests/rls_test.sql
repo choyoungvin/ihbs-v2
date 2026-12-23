@@ -1,5 +1,5 @@
 -- RLS 검증 테스트 (anon / pending / staff / super_admin 관점)
--- 사용법: 0001~0005 마이그레이션 실행 후, Supabase SQL Editor 에 이 파일 전체를 붙여 넣고 실행.
+-- 사용법: 0001~0014 마이그레이션 실행 후, Supabase SQL Editor 에 이 파일 전체를 붙여 넣고 실행.
 -- 맨 끝이 ROLLBACK 이므로 테스트 데이터는 남지 않는다.
 -- 오류 없이 끝나면 전부 통과. 실패하면 'FAIL: ...' 메시지와 함께 중단된다.
 
@@ -44,19 +44,20 @@ select set_config('request.jwt.claims', '', true);
 
 do $$ begin
   perform 1 from public.broadcasts;
-  assert (select count(*) from public.stories) = 0, 'FAIL: anon can read stories';
-  assert (select count(*) from public.song_requests) = 0, 'FAIL: anon can read song_requests';
+  assert not has_any_column_privilege('anon','public.stories','select');
+  assert not has_any_column_privilege('anon','public.song_requests','select');
   assert (select count(*) from public.scripts) = 0, 'FAIL: anon can read scripts';
   assert (select count(*) from public.profiles) = 0, 'FAIL: anon can read profiles';
   assert (select count(*) from public.admin_audit_logs) = 0, 'FAIL: anon can read audit logs';
-  assert (select count(*) from public.notices where is_public = false) = 0, 'FAIL: anon can read private notices';
+  assert (select count(*) from public.notices where is_public = false) >= 1, 'FAIL: missing archive notice';
   assert (select count(*) from public.app_settings where is_public = false) = 0, 'FAIL: anon can read private settings';
   assert (select count(*) from storage.objects where bucket_id = 'scripts') = 0, 'FAIL: anon can list script files';
 end $$;
 
--- anon 은 정상 사연을 넣을 수 있다
-insert into public.stories (nickname, category, content, privacy_agreed) values ('익명', 'story', '안녕하세요', true);
-insert into public.song_requests (nickname, song_title, artist, privacy_agreed) values ('익명', '곡', '가수', true);
+do $$ begin
+  assert not has_table_privilege('anon','public.stories','insert');
+  assert not has_table_privilege('anon','public.song_requests','insert');
+end $$;
 
 do $$ begin
   begin
@@ -186,6 +187,39 @@ do $$ begin
   end;
 end $$;
 
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.profiles set position='수습국원' where student_id='99000002';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a2"}',true);
+do $$
+declare
+  d date := date '2199-12-31';
+  ids uuid[];
+  songs jsonb := '[{"song_title":"곡","artist":"가수"}]';
+begin
+  assert not public.is_regular_staff() and public.is_active_staff();
+  assert not has_function_privilege(current_user,'public.purge_expired_submissions()','execute');
+  perform public.save_playlist_day(d,null,'{}',songs);
+  select array_agg(id) into ids from public.playlists where broadcast_date=d;
+  delete from public.playlists where broadcast_date=d;
+  assert not found;
+  begin
+    perform public.save_playlist_day(d,d,ids,'[{"artist":"가수"}]');
+    raise exception 'FAIL: invalid song accepted';
+  exception when not_null_violation then null;
+  end;
+  assert exists(select from public.playlists where id=ids[1]);
+  perform public.save_playlist_day(d,d,ids,songs);
+  assert (select count(*) from public.playlists where broadcast_date=d)=1;
+  begin
+    perform public.save_playlist_day(d,d,ids,songs);
+    raise exception 'FAIL: stale save';
+  exception when raise_exception then
+    assert sqlerrm='playlist_changed';
+  end;
+end $$;
+reset role;
 select 'ALL RLS TESTS PASSED' as result;
 
 rollback;

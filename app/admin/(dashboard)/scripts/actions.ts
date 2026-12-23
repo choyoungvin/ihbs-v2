@@ -1,6 +1,7 @@
 "use server";
 
 import { adminContext, ctxFlash, dbErrorMessage, flash, type ActionState } from "@/lib/admin/crud";
+import { STORED_FILE_PATTERN } from "@/lib/scripts/fileTypes";
 import { isRegularStaff } from "@/lib/auth/permissions";
 import { occursOn } from "@/lib/broadcast/resolveStatus";
 import { formToObject, scriptSchema, uuid, zodFieldErrors } from "@/lib/validation/admin";
@@ -43,12 +44,21 @@ export async function saveScript(_prev: ActionState, f: FormData): Promise<Actio
     oldPath = old?.file_path ?? null;
   }
 
-  const { error } = id ? await ctx.supabase.from("scripts").update(row).eq("id", id.data) : await ctx.supabase.from("scripts").insert(row);
+  const { error } = id
+    ? await ctx.supabase.from("scripts").update(row).eq("id", id.data).select("id").single()
+    : await ctx.supabase.from("scripts").insert(row);
   if (error) {
     console.error("[admin] save script failed", error.code);
     return { error: dbErrorMessage(error) };
   }
-  if (oldPath && oldPath !== row.file_path) await ctx.supabase.storage.from(BUCKET).remove([oldPath]);
+  // 수습국원 교체 시 이전 원본은 정국원 검토용으로 보존한다.
+  if (isRegularStaff(ctx.profile) && oldPath && oldPath !== row.file_path && STORED_FILE_PATTERN.test(oldPath)) {
+    const { data } = await ctx.supabase.from("scripts").select("id").eq("file_path", oldPath).limit(1);
+    if (data?.length === 0) {
+      const { error } = await ctx.supabase.storage.from(BUCKET).remove([oldPath]);
+      if (error) console.error("[scripts] cleanup failed", error.name);
+    }
+  }
   flash(PATH, "saved");
 }
 

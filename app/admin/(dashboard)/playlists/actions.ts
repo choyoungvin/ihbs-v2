@@ -10,7 +10,7 @@ const PATH = "/admin/playlists";
 
 /**
  * 하루 목록 등록·수정: 공통 정보(날짜·방송 제목·담당자) + 줄마다 한 곡. 전부 통과해야 저장.
- * original_date 가 있으면 수정: 새 목록을 먼저 넣고 성공하면 그날의 옛 곡들을 지운다 (실패해도 기존 목록은 남음).
+ * 수정 시 폼을 열 때의 곡 ID로 동시 수정 여부를 확인한다.
  */
 export async function saveBulkPlaylist(_prev: ActionState, f: FormData): Promise<ActionState> {
   const { songs, errors } = parseBulkSongs(String(f.get("songs") ?? ""));
@@ -34,26 +34,20 @@ export async function saveBulkPlaylist(_prev: ActionState, f: FormData): Promise
   const ctx = await adminContext();
   if (!ctx.ok) return { error: ctx.error };
 
-  let oldIds: string[] = [];
-  if (originalDate) {
-    const { data: old, error: loadError } = await ctx.supabase.from("playlists").select("id, song_title, artist, description").eq("broadcast_date", originalDate);
-    if (loadError) return { error: dbErrorMessage(loadError) };
-    oldIds = (old ?? []).map((o) => o.id);
-    // 한 줄 입력에는 '설명'이 없으니, 같은 곡(제목+가수)이면 기존 설명을 그대로 가져온다
-    for (const r of rows) {
-      if (r.description) continue;
-      r.description = old?.find((o) => o.song_title === r.song_title && o.artist === r.artist)?.description ?? null;
-    }
+  const ids = f.getAll("original_id");
+  if ((originalRaw && !originalDate) || ids.some((id) => !uuid.safeParse(id).success)) {
+    return { error: "잘못된 요청입니다." };
   }
-
-  const { error } = await ctx.supabase.from("playlists").insert(rows);
+  const { error } = await ctx.supabase.rpc("save_playlist_day", {
+    p_date: rows[0].broadcast_date,
+    p_original: originalDate,
+    p_ids: ids,
+    p_songs: rows,
+  });
   if (error) {
-    console.error("[admin] bulk playlist failed", error.code);
+    if (error.message.includes("playlist_changed")) return { error: "목록이 변경됐어요. 다시 열어 확인해 주세요." };
+    if (error.message.includes("playlist_exists")) return { error: "이미 등록된 날짜예요. 해당 날짜의 수정 화면을 이용해 주세요." };
     return { error: dbErrorMessage(error) };
-  }
-  if (oldIds.length) {
-    const { error: delError } = await ctx.supabase.from("playlists").delete().in("id", oldIds);
-    if (delError) console.error("[admin] old playlist cleanup failed", delError.code);
   }
   revalidatePath(PATH);
   redirect(`${PATH}?msg=saved`);
@@ -71,7 +65,6 @@ export async function savePlaylistItem(_prev: ActionState, f: FormData): Promise
 /** 그날 플레이리스트 전체 삭제 */
 export async function deletePlaylistDate(f: FormData) {
   const date = f.get("date");
-  // shortcut: 수정이 '옛 줄 지우기'라 DB 는 방송국원 전체 삭제를 허용한다. 날짜 통째 삭제는 여기(서버 액션)에서만 정국원부터로 막음
   const ctx = await adminContext("regular");
   if (!ctx.ok) flash(PATH, ctxFlash(ctx.error));
   if (typeof date !== "string" || !isValidDate(date)) flash(PATH, "error");

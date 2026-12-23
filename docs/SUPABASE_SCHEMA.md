@@ -587,13 +587,376 @@ alter table public.song_requests drop constraint if exists song_requests_status_
 alter table public.song_requests add constraint song_requests_status_check check (status in ('pending', 'confirmed'));
 ```
 
-## 7. RLS 검증 테스트 (`supabase/tests/rls_test.sql`)
+## 7. `0007_notice_attachments.sql`
+
+```sql
+-- 0007: 공지 첨부파일 (이미지·PDF·워드·엑셀·파워포인트·한글·텍스트)
+-- 파일은 비공개 버킷 notice-files 에 무작위 이름으로 저장하고,
+-- 공지 행에는 [{ "path": "uuid.확장자", "name": "원본 이름", "size": 바이트 }] 목록만 둔다.
+-- 학생은 서버가 공개 공지인지 확인한 뒤 발급하는 짧은 signed URL 로만 연다.
+
+alter table public.notices
+  add column if not exists attachments jsonb not null default '[]'::jsonb;
+
+alter table public.notices drop constraint if exists notices_attachments_check;
+alter table public.notices add constraint notices_attachments_check
+  check (jsonb_typeof(attachments) = 'array' and jsonb_array_length(attachments) <= 5);
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'notice-files',
+  'notice-files',
+  false,
+  10485760,
+  array[
+    'image/jpeg',
+    'image/png',
+    'image/gif',
+    'image/webp',
+    'application/pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    'application/vnd.ms-excel',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    'application/x-hwp',
+    'application/vnd.hancom.hwpx',
+    'text/plain',
+    'text/csv'
+  ]
+)
+on conflict (id) do update
+  set public = false,
+      file_size_limit = excluded.file_size_limit,
+      allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists notice_files_select_staff on storage.objects;
+drop policy if exists notice_files_insert_staff on storage.objects;
+drop policy if exists notice_files_delete_staff on storage.objects;
+
+create policy notice_files_select_staff on storage.objects for select to authenticated
+  using (bucket_id = 'notice-files' and (select public.is_active_staff()));
+create policy notice_files_insert_staff on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'notice-files'
+    and (select public.is_active_staff())
+    and name ~ '^[0-9a-f-]{36}\.(jpg|jpeg|png|gif|webp|pdf|docx|xlsx|xls|pptx|hwp|hwpx|txt|csv)$'
+  );
+create policy notice_files_delete_staff on storage.objects for delete to authenticated
+  using (bucket_id = 'notice-files' and (select public.is_active_staff()));
+-- anon 정책 없음
+```
+
+## 8. `0008_trainee_permissions.sql`
+
+```sql
+-- 0008: 수습국원 권한 제한 + 사연·신청곡 연락처 가리기
+-- 수습국원 = profiles.position = '수습국원' (비어 있거나 '정국원'이면 정국원).
+-- 수습국원은 만들고 고치는 일은 하되, 삭제·학생에게 바로 공개·설정·공지는 정국원부터.
+-- 앱 화면에서 버튼을 숨기는 것과 별개로, 여기서 DB 가 직접 막는다.
+
+-- 정국원 이상(정국원 또는 최고관리자)인지
+create or replace function public.is_regular_staff()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.auth_user_id = auth.uid()
+      and p.status = 'active'
+      and (p.role = 'super_admin' or (p.role = 'staff' and p.position is distinct from '수습국원'))
+  );
+$$;
+revoke all on function public.is_regular_staff() from public;
+grant execute on function public.is_regular_staff() to anon, authenticated;
+
+-- broadcasts: 추가·수정은 방송국원 전체, 삭제는 정국원부터
+drop policy if exists broadcasts_write_staff on public.broadcasts;
+drop policy if exists broadcasts_insert_staff on public.broadcasts;
+drop policy if exists broadcasts_update_staff on public.broadcasts;
+drop policy if exists broadcasts_delete_regular on public.broadcasts;
+create policy broadcasts_insert_staff on public.broadcasts for insert to authenticated
+  with check ((select public.is_active_staff()));
+create policy broadcasts_update_staff on public.broadcasts for update to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy broadcasts_delete_regular on public.broadcasts for delete to authenticated
+  using ((select public.is_regular_staff()));
+
+-- scripts: 조회·추가·수정은 방송국원 전체, 삭제는 정국원부터, 공개 승인(is_public)은 아래 트리거가 막는다
+drop policy if exists scripts_all_staff on public.scripts;
+drop policy if exists scripts_select_staff on public.scripts;
+drop policy if exists scripts_insert_staff on public.scripts;
+drop policy if exists scripts_update_staff on public.scripts;
+drop policy if exists scripts_delete_regular on public.scripts;
+create policy scripts_select_staff on public.scripts for select to authenticated
+  using ((select public.is_active_staff()));
+create policy scripts_insert_staff on public.scripts for insert to authenticated
+  with check ((select public.is_active_staff()));
+create policy scripts_update_staff on public.scripts for update to authenticated
+  using ((select public.is_active_staff())) with check ((select public.is_active_staff()));
+create policy scripts_delete_regular on public.scripts for delete to authenticated
+  using ((select public.is_regular_staff()));
+
+create or replace function public.guard_script_publish()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  -- 서버(service_role, auth.uid() 없음)는 통과. 로그인한 수습국원만 공개 여부를 바꿀 수 없다
+  if auth.uid() is not null and not public.is_regular_staff() then
+    if (tg_op = 'INSERT' and new.is_public)
+      or (tg_op = 'UPDATE' and new.is_public is distinct from old.is_public) then
+      raise exception 'regular_only' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_script_publish() from public, anon, authenticated;
+drop trigger if exists guard_script_publish on public.scripts;
+create trigger guard_script_publish before insert or update on public.scripts
+  for each row execute function public.guard_script_publish();
+
+-- playlists: 수정이 '새 목록 넣고 옛 줄 지우기'라 DB 삭제 권한은 방송국원 전체에 둔다.
+-- (날짜 통째 삭제 버튼은 서버 액션에서 정국원부터로 막음)
+
+-- stories / song_requests: 삭제는 정국원부터
+drop policy if exists stories_delete_staff on public.stories;
+drop policy if exists stories_delete_regular on public.stories;
+create policy stories_delete_regular on public.stories for delete to authenticated
+  using ((select public.is_regular_staff()));
+drop policy if exists song_requests_delete_staff on public.song_requests;
+drop policy if exists song_requests_delete_regular on public.song_requests;
+create policy song_requests_delete_regular on public.song_requests for delete to authenticated
+  using ((select public.is_regular_staff()));
+
+-- 연락처(contact_info)는 직접 조회 불가: 나머지 칸만 조회 권한을 주고,
+-- 연락처는 submission_contacts() 로만 받는다 (수습국원에게는 가린 값)
+revoke select on public.stories from anon, authenticated;
+grant select (id, nickname, is_anonymous, category, content, contact_allowed, privacy_agreed, status, created_at, updated_at)
+  on public.stories to authenticated;
+revoke select on public.song_requests from anon, authenticated;
+grant select (id, nickname, is_anonymous, song_title, artist, message, contact_allowed, privacy_agreed, status, created_at, updated_at)
+  on public.song_requests to authenticated;
+
+-- 010-1234-5678 → 010-****-5678 (앞 3자, 뒤 4자, 구분 기호만 남김)
+create or replace function public.mask_contact(c text)
+returns text
+language sql
+immutable
+set search_path = ''
+as $$
+  select case
+    when c is null then null
+    when char_length(c) <= 7 then repeat('*', char_length(c))
+    else left(c, 3) || regexp_replace(substr(c, 4, char_length(c) - 7), '[^-\s]', '*', 'g') || right(c, 4)
+  end;
+$$;
+
+-- 연락처 허용한 접수만 돌려준다. 정국원 이상은 원래 값, 수습국원은 가린 값, 그 외는 빈 결과
+create or replace function public.submission_contacts(p_kind text, p_ids uuid[])
+returns table (id uuid, contact text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_regular boolean := public.is_regular_staff();
+begin
+  if not public.is_active_staff() then
+    return;
+  end if;
+  if p_kind = 'stories' then
+    return query
+      select s.id, case when v_regular then s.contact_info else public.mask_contact(s.contact_info) end
+      from public.stories s
+      where s.id = any(p_ids) and s.contact_allowed and s.contact_info is not null;
+  elsif p_kind = 'song_requests' then
+    return query
+      select s.id, case when v_regular then s.contact_info else public.mask_contact(s.contact_info) end
+      from public.song_requests s
+      where s.id = any(p_ids) and s.contact_allowed and s.contact_info is not null;
+  end if;
+end;
+$$;
+revoke all on function public.submission_contacts(text, uuid[]) from public, anon;
+grant execute on function public.submission_contacts(text, uuid[]) to authenticated;
+
+-- notices: 작성·수정·삭제는 정국원부터 (조회 정책은 그대로)
+drop policy if exists notices_write_staff on public.notices;
+drop policy if exists notices_write_regular on public.notices;
+create policy notices_write_regular on public.notices for all to authenticated
+  using ((select public.is_regular_staff())) with check ((select public.is_regular_staff()));
+
+-- notice-files: 첨부 올리기도 정국원부터
+drop policy if exists notice_files_insert_staff on storage.objects;
+create policy notice_files_insert_staff on storage.objects for insert to authenticated
+  with check (
+    bucket_id = 'notice-files'
+    and (select public.is_regular_staff())
+    and name ~ '^[0-9a-f-]{36}\.(jpg|jpeg|png|gif|webp|pdf|docx|xlsx|xls|pptx|hwp|hwpx|txt|csv)$'
+  );
+
+-- app_settings: 바꾸기는 정국원부터 (조회 정책은 그대로)
+drop policy if exists app_settings_write_staff on public.app_settings;
+drop policy if exists app_settings_write_regular on public.app_settings;
+create policy app_settings_write_regular on public.app_settings for all to authenticated
+  using ((select public.is_regular_staff())) with check ((select public.is_regular_staff()));
+```
+
+## 9. `0009_larger_files.sql`
+
+```sql
+-- 0009: 파일 한 개 용량 10MB → 20MB (이미지가 들어간 한글·PDF·공지 첨부용)
+-- 무료 플랜 전체 저장 공간(1GB)을 생각해 20MB 로 둔다.
+update storage.buckets set file_size_limit = 20971520 where id in ('scripts', 'notice-files');
+```
+
+## 10. `0010_notices_all_visible.sql`
+
+```sql
+-- 0010: 공지는 모두 학생 공지 탭에 보이고, notices.is_public 은 '홈 화면에 게시' 여부로 쓴다
+-- (예전 공지를 옮겨 넣으면 홈에는 안 띄우고 공지 탭 '전체 보기'에서만 보이게 하려고)
+drop policy if exists notices_select_public on public.notices;
+create policy notices_select_public on public.notices for select to anon, authenticated using (true);
+comment on column public.notices.is_public is '홈 화면에 게시 (공지 탭에는 항상 보임)';
+```
+
+## 11. `0011_submissions_server_only.sql`
+
+```sql
+-- 0011: 사연·신청곡은 서버 경로(/api/requests)로만 저장한다.
+-- 공개(anon) 키로 Supabase REST 에 바로 INSERT 하면 앱의 스팸 방지(쿨다운·honeypot·Turnstile)를 건너뛸 수 있어서,
+-- 공개 INSERT 정책과 권한을 없앤다. 서버는 입력 검증 후 service_role 로 저장한다.
+-- 주의: 이 SQL 은 새 코드가 배포된 뒤에 실행 (먼저 실행하면 예전 코드의 접수가 실패)
+drop policy if exists stories_insert_public on public.stories;
+drop policy if exists song_requests_insert_public on public.song_requests;
+revoke insert on public.stories from anon, authenticated;
+revoke insert on public.song_requests from anon, authenticated;
+```
+
+## 12. `0012_login_attempts.sql`
+
+```sql
+-- 0012: 로그인 실패 횟수 기록 (비밀번호 대입 공격 방지)
+-- key 는 'id:<학번>' 또는 'ip:<접속 IP>'. 서버(service_role)만 읽고 쓴다: RLS 를 켜고 정책을 두지 않는다.
+create table if not exists public.login_attempts (
+  key text primary key check (char_length(key) <= 80),
+  failed_count integer not null default 0 check (failed_count >= 0),
+  locked_until timestamptz,
+  updated_at timestamptz not null default now()
+);
+alter table public.login_attempts enable row level security;
+revoke all on public.login_attempts from anon, authenticated;
+```
+
+## 13. `0013_staff_playlist.sql`
+
+```sql
+begin;
+drop policy if exists scripts_storage_update_staff on storage.objects;
+drop policy if exists scripts_storage_delete_staff on storage.objects;
+drop policy if exists notice_files_delete_staff on storage.objects;
+drop policy if exists ihbs_files_delete_regular on storage.objects;
+create policy ihbs_files_delete_regular on storage.objects for delete to authenticated
+  using (bucket_id in ('scripts','notice-files') and (select public.is_regular_staff()));
+
+-- 수습국원은 기존 첨부를 실제로 업로드된 파일로만 교체할 수 있다.
+create or replace function public.guard_script_replacement()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null and not public.is_regular_staff()
+     and old.file_path is not null and new.file_path is distinct from old.file_path
+     and not exists(select from storage.objects where bucket_id='scripts' and name=new.file_path) then
+    raise exception 'regular_only' using errcode='42501';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.guard_script_replacement() from public, anon, authenticated;
+drop trigger if exists guard_script_replacement on public.scripts;
+create trigger guard_script_replacement before update of file_path on public.scripts
+  for each row execute function public.guard_script_replacement();
+
+-- 모든 일괄 저장은 아래 함수로만 수행. 날짜 전체 삭제는 정국원부터.
+drop policy if exists playlists_write_staff on public.playlists;
+drop policy if exists playlists_delete_regular on public.playlists;
+create policy playlists_delete_regular on public.playlists for delete to authenticated
+  using ((select public.is_regular_staff()));
+
+create or replace function public.save_playlist_day(
+  p_date date, p_original date, p_ids uuid[], p_songs jsonb
+) returns void language plpgsql security definer set search_path = '' as $$
+declare
+  current_ids uuid[];
+  old_rows public.playlists[];
+begin
+  if not public.is_active_staff() then
+    raise exception 'staff_only' using errcode = '42501';
+  end if;
+  if p_date is null or not isfinite(p_date) or jsonb_typeof(p_songs) is distinct from 'array'
+     or jsonb_array_length(p_songs) not between 1 and 20 then
+    raise exception 'invalid_playlist';
+  end if;
+  -- 짧은 저장 동안 다른 쓰기만 직렬화. 학생 조회는 계속 허용.
+  lock table public.playlists in share row exclusive mode;
+  if p_original is not null then
+    select array_agg(id order by id), array_agg(p order by display_order)
+      into current_ids, old_rows from public.playlists p where broadcast_date = p_original;
+    if current_ids is null or current_ids <> array(select unnest(p_ids) order by 1) then
+      raise exception 'playlist_changed';
+    end if;
+    delete from public.playlists where broadcast_date = p_original;
+  end if;
+  if exists(select from public.playlists where broadcast_date = p_date) then
+    raise exception 'playlist_exists';
+  end if;
+  insert into public.playlists(broadcast_date,broadcast_title,host,song_title,artist,external_url,display_order,description)
+  select p_date, song->>'broadcast_title', song->>'host', song->>'song_title', song->>'artist',
+         song->>'external_url', n,
+         (select o.description from unnest(old_rows) o
+           where o.song_title = song->>'song_title' and o.artist = song->>'artist' limit 1)
+    from jsonb_array_elements(p_songs) with ordinality as s(song,n);
+end;
+$$;
+revoke all on function public.save_playlist_day(date,date,uuid[],jsonb) from public, anon;
+grant execute on function public.save_playlist_day(date,date,uuid[],jsonb) to authenticated;
+commit;
+```
+
+## 14. `0014_retention.sql`
+
+```sql
+-- 실행 전 대상 건수 확인. 다음 예약 시점부터 만료된 접수는 영구 삭제됨.
+begin;
+create extension if not exists pg_cron;
+create or replace function public.purge_expired_submissions()
+returns void language plpgsql security invoker set search_path = '' as $$
+declare
+  cutoff timestamptz := ((now() at time zone 'Asia/Seoul') - interval '6 months') at time zone 'Asia/Seoul';
+begin
+  delete from public.stories where created_at <= cutoff;
+  delete from public.song_requests where created_at <= cutoff;
+end;
+$$;
+revoke all on function public.purge_expired_submissions() from public, anon, authenticated;
+-- UTC 18:00 = 한국 시간 다음 날 03:00
+select cron.schedule('ihbs-submission-retention','0 18 * * *','select public.purge_expired_submissions()');
+commit;
+```
+
+## 15. RLS 검증 테스트 (`supabase/tests/rls_test.sql`)
 
 마이그레이션을 모두 실행한 뒤 아래 SQL 전체를 실행한다. 마지막이 `rollback` 이라 데이터가 남지 않는다. `ALL RLS TESTS PASSED` 가 보이면 통과, `FAIL: ...` 오류가 나면 해당 항목이 잘못된 것이다.
 
 ```sql
 -- RLS 검증 테스트 (anon / pending / staff / super_admin 관점)
--- 사용법: 0001~0005 마이그레이션 실행 후, Supabase SQL Editor 에 이 파일 전체를 붙여 넣고 실행.
+-- 사용법: 0001~0014 마이그레이션 실행 후, Supabase SQL Editor 에 이 파일 전체를 붙여 넣고 실행.
 -- 맨 끝이 ROLLBACK 이므로 테스트 데이터는 남지 않는다.
 -- 오류 없이 끝나면 전부 통과. 실패하면 'FAIL: ...' 메시지와 함께 중단된다.
 
@@ -638,19 +1001,20 @@ select set_config('request.jwt.claims', '', true);
 
 do $$ begin
   perform 1 from public.broadcasts;
-  assert (select count(*) from public.stories) = 0, 'FAIL: anon can read stories';
-  assert (select count(*) from public.song_requests) = 0, 'FAIL: anon can read song_requests';
+  assert not has_any_column_privilege('anon','public.stories','select');
+  assert not has_any_column_privilege('anon','public.song_requests','select');
   assert (select count(*) from public.scripts) = 0, 'FAIL: anon can read scripts';
   assert (select count(*) from public.profiles) = 0, 'FAIL: anon can read profiles';
   assert (select count(*) from public.admin_audit_logs) = 0, 'FAIL: anon can read audit logs';
-  assert (select count(*) from public.notices where is_public = false) = 0, 'FAIL: anon can read private notices';
+  assert (select count(*) from public.notices where is_public = false) >= 1, 'FAIL: missing archive notice';
   assert (select count(*) from public.app_settings where is_public = false) = 0, 'FAIL: anon can read private settings';
   assert (select count(*) from storage.objects where bucket_id = 'scripts') = 0, 'FAIL: anon can list script files';
 end $$;
 
--- anon 은 정상 사연을 넣을 수 있다
-insert into public.stories (nickname, category, content, privacy_agreed) values ('익명', 'story', '안녕하세요', true);
-insert into public.song_requests (nickname, song_title, artist, privacy_agreed) values ('익명', '곡', '가수', true);
+do $$ begin
+  assert not has_table_privilege('anon','public.stories','insert');
+  assert not has_table_privilege('anon','public.song_requests','insert');
+end $$;
 
 do $$ begin
   begin
@@ -780,6 +1144,39 @@ do $$ begin
   end;
 end $$;
 
+reset role;
+select set_config('request.jwt.claims', '', true);
+update public.profiles set position='수습국원' where student_id='99000002';
+set local role authenticated;
+select set_config('request.jwt.claims','{"sub":"00000000-0000-0000-0000-0000000000a2"}',true);
+do $$
+declare
+  d date := date '2199-12-31';
+  ids uuid[];
+  songs jsonb := '[{"song_title":"곡","artist":"가수"}]';
+begin
+  assert not public.is_regular_staff() and public.is_active_staff();
+  assert not has_function_privilege(current_user,'public.purge_expired_submissions()','execute');
+  perform public.save_playlist_day(d,null,'{}',songs);
+  select array_agg(id) into ids from public.playlists where broadcast_date=d;
+  delete from public.playlists where broadcast_date=d;
+  assert not found;
+  begin
+    perform public.save_playlist_day(d,d,ids,'[{"artist":"가수"}]');
+    raise exception 'FAIL: invalid song accepted';
+  exception when not_null_violation then null;
+  end;
+  assert exists(select from public.playlists where id=ids[1]);
+  perform public.save_playlist_day(d,d,ids,songs);
+  assert (select count(*) from public.playlists where broadcast_date=d)=1;
+  begin
+    perform public.save_playlist_day(d,d,ids,songs);
+    raise exception 'FAIL: stale save';
+  exception when raise_exception then
+    assert sqlerrm='playlist_changed';
+  end;
+end $$;
+reset role;
 select 'ALL RLS TESTS PASSED' as result;
 
 rollback;
